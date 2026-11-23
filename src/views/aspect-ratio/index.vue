@@ -13,8 +13,6 @@
 import { useMouse } from '@/utils/catchMouse'
 
 const { x, y } = useMouse()
-
-onMounted(() => {})
 </script>
 
 <style scoped lang="scss">
