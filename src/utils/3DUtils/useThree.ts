@@ -285,6 +285,7 @@ export function useThree(
       const _controls = new OrbitControls(_camera, canvas)
       _controls.enableDamping = true
       _controls.dampingFactor = 0.05
+      _controls.maxPolarAngle = Math.PI / 2
       _controls.addEventListener('change', () => {
         dirty = true
       })

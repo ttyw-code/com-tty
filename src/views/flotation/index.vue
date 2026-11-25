@@ -17,6 +17,7 @@ import { createGridMaterial } from '@/utils/3DUtils/threeMaterials'
 import { loadModel } from '@/utils/3DUtils/loadModel'
 import { createLiquidSurface, type LiquidSurface } from './liquid'
 import { createBubbles, type BubbleField } from './bubbles'
+import { GUI } from 'lil-gui'
 
 const BG_COLOR = 0x15171c
 const MODEL_URL = `${import.meta.env.BASE_URL}3dModel/flotation_cell.glb`
@@ -35,8 +36,12 @@ const { onReady, onBeforeRender } = useThree(container, {
   bgColor: BG_COLOR,
   cameraPosition: FALLBACK_CAMERA,
 })
-
+const gui = new GUI()
+gui.close()
 onReady(async ({ scene, camera, renderer, controls }) => {
+  // gui.add(camera.position, 'x').min(0).max(10).step(0.1)
+  // gui.add(camera.position, 'y').min(0).max(10).step(0.1)
+  // gui.add(camera.position, 'z').min(0).max(10).step(0.1)
   // 金属材质靠环境反射，没有 envMap 时 metalness 越高越接近纯黑
   const pmrem = new THREE.PMREMGenerator(renderer)
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
@@ -53,6 +58,7 @@ onReady(async ({ scene, camera, renderer, controls }) => {
 
   try {
     const model = await loadModel(MODEL_URL)
+    console.log('model:', model)
 
     // 模型自带一块 60×60 的「地坪」平面：既会盖住场景网格，
     // 也会把包围盒撑到 60 米，让相机被迫退到很远。先摘掉，用我们自己的网格当地面
@@ -138,17 +144,14 @@ onReady(async ({ scene, camera, renderer, controls }) => {
 
     // 按 fov 反算能装下模型的距离，贴近一些让槽口细节看得清
     if (camera instanceof THREE.PerspectiveCamera) {
-      const fitDist =
-        maxDim / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)
-      const dist = fitDist * 1.0
-
       // 斜前上方 45°，水平距离与高度各占一部分
-      camera.position.set(dist * 0.72, maxDim * 0.65, dist * 0.72)
+      camera.position.set(7, 6, 4.5)
       camera.near = maxDim / 100
       camera.far = maxDim * 100
       camera.updateProjectionMatrix()
 
       if (controls) {
+        controls.maxPolarAngle = Math.PI / 2
         controls.target.set(0, size.y / 2, 0)
         controls.minDistance = maxDim * 0.3
         controls.maxDistance = maxDim * 8
@@ -176,6 +179,10 @@ onBeforeRender(({ elapsed, camera, renderer }) => {
     viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2))
 
   bubbles.update(elapsed, sizeScale)
+})
+
+onBeforeUnmount(() => {
+  gui.destroy()
 })
 </script>
 
