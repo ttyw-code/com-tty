@@ -46,7 +46,7 @@ onReady(async ({ scene, renderer, controls }) => {
   )
   grid.rotation.x = -Math.PI / 2
   scene.add(grid)
-  scene.fog = new THREE.Fog(BG_COLOR, 18, 60)
+  scene.fog = new THREE.Fog(BG_COLOR, 2, 60)
 
   // 视线略抬到车身中部，旋转时车不会偏离画面中心
   if (controls) {

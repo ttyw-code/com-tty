@@ -140,7 +140,7 @@ const params = reactive<CSGParams>({
   boxSize: 2,
   sphereRadius: 1.3,
   offsetX: 0.5,
-  offsetY: 0.5,
+  offsetY: 3,
   offsetZ: 0.5,
   operation: 'subtract',
 })
@@ -170,9 +170,9 @@ directionalLight.position.set(5, 15, 7)
  */
 const GRID_SIZE = 300
 const GRID_Y = -1
-
+const bgColor = 0x20232a
 /** 雾与场景底色一致：远处网格融进背景，像无限延伸的地面 */
-const SCENE_FOG = { color: 0x20232a, near: 40, far: 120 }
+const SCENE_FOG = { color: bgColor, near: 10, far: 40 }
 
 let csgMesh: THREE.Mesh | null = null
 const createCSGMesh = () => {
