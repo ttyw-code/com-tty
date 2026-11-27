@@ -64,17 +64,38 @@ onReady(async ({ scene, camera, renderer, controls }) => {
     // 也会把包围盒撑到 60 米，让相机被迫退到很远。先摘掉，用我们自己的网格当地面
     model.getObjectByName('地坪')?.removeFromParent()
 
-    // 槽体顶部还有一块不透明的「槽口盖板」（M_槽口盖板），把槽口整个封死，
-    // 液面和气泡会被完全挡住。这里只隐藏这块盖板，槽壁和上方玻璃盖板都保留
-    model.getObjectByName('槽体')?.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return
-      const materials = Array.isArray(child.material)
-        ? child.material
-        : [child.material]
-      if (materials.some((material) => material.name === 'M_槽口盖板')) {
-        child.visible = false
+    // 只渲染白名单里的部件（GLB 里的实际名字是「平台格栅」）。
+    // 只隐藏 Mesh 叶子节点：父级 Group 必须保持 visible，
+    // 否则父级一隐藏，要保留的子节点也跟着看不见。
+    // ⚠️ GLTFLoader 会把「多 primitive」的 Mesh 拆成 Group：
+    // 槽体 → Group(槽体) + 4 个子 Mesh（槽体 / 槽体_1 / 槽体_2 / 槽体_3）
+    // 子 Mesh 名字带后缀，只按 name 精确匹配会让槽体只剩第一个 primitive。
+    const VISIBLE_PARTS = ['钢平台', '平台格栅', '槽体', '槽体支墩']
+    const isVisible = (name: string) =>
+      VISIBLE_PARTS.some((part) => name === part || name.startsWith(`${part}_`))
+    model.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.visible = isVisible(child.name)
       }
     })
+
+    // // 槽体是单个 Mesh，由 4 个 primitive 组成：槽体钢 / 槽体面板 / 槽口盖板 / 暗钢。
+    // // 其中「M_槽口盖板」不透明，会把槽口整个封死，挡住液面和气泡。
+    // // ⚠️ 不能把整个槽体 visible=false —— 那样连槽壁一起没了，这正是之前槽体消失的原因。
+    // // 正确做法：只让盖板那一个 primitive 的材质不可见（three 渲染时会跳过对应 group）。
+    // // 该材质被多个 mesh 共用（泵底座也用它），所以先 clone 再改，避免影响其它部件。
+    // const tankForCover = model.getObjectByName('槽体')
+    // if (
+    //   tankForCover instanceof THREE.Mesh &&
+    //   Array.isArray(tankForCover.material)
+    // ) {
+    //   tankForCover.material = tankForCover.material.map((material) => {
+    //     if (material.name !== 'M_槽口盖板') return material
+    //     const hidden = material.clone()
+    //     hidden.visible = false
+    //     return hidden
+    //   })
+    // }
 
     // 观察窗原本是不透明的（M_观察窗 是近黑的实体材质），从外面完全看不到槽内。
     // 改成半透明玻璃后，液面和上升的气泡就能透过观察窗看见
@@ -93,8 +114,14 @@ onReady(async ({ scene, camera, renderer, controls }) => {
       child.material = glass
     })
 
-    // 再量真实尺寸，据此决定归位、网格和机位 —— 换模型不用重新调参数
-    const box = new THREE.Box3().setFromObject(model)
+    // 只按要显示的部件量包围盒，让归位和视线中心正好落在它们身上
+    const box = new THREE.Box3()
+    VISIBLE_PARTS.forEach((name) => {
+      const part = model.getObjectByName(name)
+      if (part) box.expandByObject(part)
+    })
+    // 万一模型换名找不到这两个节点，退回按整体模型计算，不至于白屏
+    if (box.isEmpty()) box.setFromObject(model)
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
     const maxDim = Math.max(size.x, size.y, size.z) || 1
@@ -128,6 +155,8 @@ onReady(async ({ scene, camera, renderer, controls }) => {
     })
     // 气泡的 x/z 是以槽中心为原点的局部坐标，整体挪到液面正下方
     bubbles.points.position.set(surfaceCenter.x, 0, surfaceCenter.z)
+    // 气泡属于槽内效果，只看平台部件时不需要
+    bubbles.points.visible = false
     scene.add(bubbles.points)
 
     // 网格铺到 20 倍模型尺寸，远处交给同色雾淡出，看不到边界
@@ -140,6 +169,25 @@ onReady(async ({ scene, camera, renderer, controls }) => {
     // 下沉一点，避免和模型底面的共面 z-fighting
     grid.position.y = -maxDim * 0.002
     scene.add(grid)
+    gui
+      .add(grid.position, 'y')
+      .min(-maxDim)
+      .max(maxDim)
+      .step(0.01)
+      .name('grid y')
+    gui
+      .add(grid.material, 'opacity')
+      .min(0)
+      .max(1)
+      .step(0.01)
+      .name('grid opacity')
+    gui.add(grid.material, 'visible').name('grid visible')
+    gui
+      .add(grid.position, 'x')
+      .min(-maxDim)
+      .max(maxDim)
+      .step(0.01)
+      .name('grid x')
     scene.fog = new THREE.Fog(BG_COLOR, maxDim * 3, maxDim * 12)
 
     // 按 fov 反算能装下模型的距离，贴近一些让槽口细节看得清

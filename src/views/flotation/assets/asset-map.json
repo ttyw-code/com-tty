@@ -1,0 +1,284 @@
+{
+  "$schema": "./asset-map.schema.json",
+  "meta": {
+    "model": "flotation_cell.glb",
+    "modelRevision": "2026-11-10",
+    "status": "draft",
+    "generatedFrom": "glTF 节点树反向拟稿（93 节点）",
+    "notes": [
+      "partId 是唯一的契约键，代码只认它；nodes 是当前模型里的节点名，仅作过渡期兜底，模型补好 extras 后可整段删除。",
+      "tags 全部是拟稿，数值来源还没接，需与现场 PLC 点位表 / 后端接口对齐后替换。",
+      "confidence=low 的条目需要建模师或工艺确认归属。",
+      "animate 标记意味着该件要做动画，导出时原点必须落在对应轴心上，否则转动会绕远处公转。"
+    ]
+  },
+  "materials": {
+    "M_观察窗": {
+      "role": "glass",
+      "opacity": 0.28,
+      "depthWrite": false,
+      "note": "模型自带近黑实体材质，需在此改为半透明"
+    },
+    "M_槽口盖板": {
+      "role": "hidden",
+      "note": "不透明盖板会封死槽口，遮挡液面与气泡"
+    }
+  },
+  "excludedFromBounds": ["ground"],
+  "missingInModel": [
+    {
+      "partId": "foam",
+      "label": "泡沫层",
+      "note": "HMI 的泡沫厚度/颜色需要独立可动层，模型中不存在，需建模或运行时生成"
+    },
+    {
+      "partId": "scraper__blade",
+      "label": "刮板轴与叶片",
+      "note": "scraper 目前只有减速箱/电机/驱动箱，缺执行端"
+    },
+    {
+      "partId": "concentrate",
+      "label": "精矿溜槽",
+      "note": "刮出的泡沫去向，需确认是否由 overflow 承担"
+    }
+  ],
+  "parts": {
+    "cell": {
+      "label": "浮选槽",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["槽体", "槽体支墩", "排料口"],
+      "tags": [
+        "CELL_LEVEL",
+        "CELL_TEMP",
+        "CELL_AIR",
+        "CELL_PRESSURE",
+        "CELL_PH"
+      ],
+      "confidence": "high",
+      "note": "槽体为整机主结构；排料口若需独立控制可拆出"
+    },
+    "liquid": {
+      "label": "矿浆液面",
+      "role": "surface",
+      "pickable": false,
+      "nodes": ["槽内液面"],
+      "drivenBy": "CELL_LEVEL",
+      "confidence": "high",
+      "note": "替换材质为流动 shader，不重建几何；液位变化直接改该节点 y"
+    },
+    "viewport": {
+      "label": "观察窗",
+      "role": "glass",
+      "pickable": true,
+      "nodes": ["观察窗"],
+      "confidence": "high",
+      "note": "需覆盖为半透明：opacity 0.28 + depthWrite false"
+    },
+    "lid": {
+      "label": "槽口盖板",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["倾斜玻璃盖板", "盖板边框", "盖板铰链"],
+      "animate": "hinge",
+      "confidence": "medium",
+      "note": "铰链为潜在开合动画轴，原点需在铰链轴上；当前槽口盖板材质 M_槽口盖板 需隐藏"
+    },
+    "scraper": {
+      "label": "刮板机构",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["减速箱", "顶置电机", "驱动箱"],
+      "tags": ["SCRAPER_RPM", "SCRAPER_CURRENT", "SCRAPER_MASS"],
+      "animate": "rotate",
+      "confidence": "low",
+      "note": "模型中只有驱动部分，缺刮板轴与叶片本体 —— 需建模补充"
+    },
+    "pump": {
+      "label": "气泵机组",
+      "role": "structure",
+      "pickable": true,
+      "nodes": [
+        "泵体",
+        "泵出口",
+        "泵进口",
+        "泵底座",
+        "泵法兰",
+        "泵电机",
+        "泵电机散热筋",
+        "电机接线盒",
+        "电机支座",
+        "电机散热筋",
+        "电机散热筋.001",
+        "电机电缆",
+        "电机盖",
+        "电机端盖",
+        "电机端盖.001"
+      ],
+      "tags": [
+        "PUMP_PRESSURE",
+        "PUMP_FLOW",
+        "PUMP_CURRENT",
+        "PUMP_TEMP",
+        "PUMP_VIBRATION"
+      ],
+      "animate": "shaft",
+      "confidence": "medium",
+      "note": "无前缀的「电机*」7 件暂归此处，需确认是否属于给料丝杠电机；联轴器轴心即动画原点"
+    },
+    "valve": {
+      "label": "药剂阀",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["阀体", "阀杆", "手轮", "手轮辐条", "填料函"],
+      "tags": ["VALVE_OPENING", "VALVE_FLOW"],
+      "animate": "handwheel",
+      "confidence": "high",
+      "note": "手轮原点须在手轮中心轴，否则旋转会甩出去"
+    },
+    "feeder": {
+      "label": "给料系统",
+      "role": "structure",
+      "pickable": true,
+      "nodes": [
+        "给料斗",
+        "给料斗吊杆",
+        "给料斗喷嘴",
+        "给料斗环",
+        "给料斗颈",
+        "料斗",
+        "料斗吊架",
+        "进料臂",
+        "下料软管",
+        "吊杆法兰",
+        "丝杠电机",
+        "丝杠螺纹",
+        "导轨丝杠",
+        "导轨卡箍",
+        "导轨座"
+      ],
+      "tags": ["ORE_BATCH", "ORE_MASS", "ORE_GRADE", "FEED_RATE"],
+      "animate": "screw",
+      "confidence": "medium",
+      "note": "丝杠/导轨 5 件是给料斗升降机构，丝杠轴心为动画原点"
+    },
+    "overflow": {
+      "label": "溢流料箱",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["溢流料箱", "侧料箱"],
+      "tags": ["TAIL_LEVEL", "TAIL_FLOW"],
+      "confidence": "low",
+      "note": "归属待确认：可能属于尾矿溢流，也可能分别独立"
+    },
+    "cylinder": {
+      "label": "气动执行机构",
+      "role": "structure",
+      "pickable": true,
+      "nodes": [
+        "气动缸",
+        "气缸立柱",
+        "活塞杆",
+        "缸体环",
+        "缸支座",
+        "缸端盖A",
+        "缸端盖B",
+        "杆端接头"
+      ],
+      "tags": ["CYL_STROKE", "CYL_PRESSURE"],
+      "animate": "stroke",
+      "confidence": "high",
+      "note": "活塞杆沿轴向平移，位移方向即杆的局部轴"
+    },
+    "levelGauge": {
+      "label": "液位计",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["液位计", "液位探杆", "液位刻度", "浮子", "探杆顶座"],
+      "tags": ["CELL_LEVEL", "LEVEL_ALARM_HI", "LEVEL_ALARM_LO"],
+      "animate": "float",
+      "confidence": "high",
+      "note": "浮子随 CELL_LEVEL 上下平移，行程由液位刻度范围决定"
+    },
+    "camera": {
+      "label": "视觉相机",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["相机云台", "相机臂", "镜头"],
+      "tags": [
+        "CAM_BUBBLES",
+        "CAM_SIZE_MEAN",
+        "CAM_STABILITY",
+        "CAM_FPS",
+        "CAM_CONFIDENCE"
+      ],
+      "confidence": "high",
+      "note": "相机须朝向泡沫面；若后续要做识别框，可从镜头节点取朝向"
+    },
+    "light": {
+      "label": "照明光源",
+      "role": "effect",
+      "pickable": true,
+      "nodes": ["冷光柱", "冷光灯条", "暖光柱"],
+      "tags": ["LIGHT_BRIGHTNESS", "LIGHT_CCT"],
+      "confidence": "medium",
+      "note": "「柱」疑似光锥体积，若为发光体则用 MeshBasicMaterial 或加色混合"
+    },
+    "cabinet": {
+      "label": "电气控制柜",
+      "role": "structure",
+      "pickable": true,
+      "nodes": ["控制柜", "柜脚", "柜内电缆", "线槽"],
+      "tags": ["VFD_SET_HZ", "VFD_OUT_HZ", "PLC_CPU", "PLC_ALARMS"],
+      "confidence": "high",
+      "note": "柜内件若要支持透视后拾取，需单独拆 VFD / PLC 两个 partId"
+    },
+    "platform": {
+      "label": "操作平台",
+      "role": "structure",
+      "pickable": true,
+      "nodes": [
+        "钢平台",
+        "平台格栅",
+        "平台电缆",
+        "护栏",
+        "护栏立柱A",
+        "护栏立柱B",
+        "后扶手",
+        "后扶手柱A",
+        "后扶手柱B"
+      ],
+      "confidence": "high",
+      "note": "纯结构件，主要作为拾取与漫游落脚点"
+    },
+    "piping": {
+      "label": "工艺管路",
+      "role": "structure",
+      "pickable": true,
+      "nodes": [
+        "工艺管",
+        "立管",
+        "鹅颈管",
+        "气管",
+        "气管接头",
+        "管法兰",
+        "管法兰.001",
+        "管法兰.002",
+        "管法兰.003",
+        "圆法兰",
+        "圆法兰.001"
+      ],
+      "tags": ["PIPE_FLOW", "PIPE_PRESSURE"],
+      "confidence": "medium",
+      "note": "气管两件若归属气路可考虑并入 pump；法兰为散件，聚合在一个 partId 下"
+    },
+    "ground": {
+      "label": "地坪与标线",
+      "role": "ground",
+      "pickable": false,
+      "nodes": ["地坪", "地面安全标线"],
+      "confidence": "high",
+      "note": "地坪为 60×60 平面，须排除出包围盒计算，否则相机会被推到很远"
+    }
+  }
+}
