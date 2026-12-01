@@ -1,5 +1,7 @@
 allowBuilds:
-  esbuild: false
+  # esbuild 必须放开：它的 postinstall（install.js）负责下载 esbuild.exe，
+  # 关掉的话 node_modules/esbuild 里只有 JS 壳，vite 启动会 spawn ENOENT
+  esbuild: true
   protobufjs: false
   vue-demi: false
 onlyBuiltDependencies:
