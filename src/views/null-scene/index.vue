@@ -17,8 +17,8 @@ import { createGridMaterial } from '@/utils/3DUtils/threeMaterials'
 
 const nullscene = ref<HTMLElement | null>(null)
 const scene = new THREE.Scene()
-const axesHelper = new THREE.AxesHelper(5)
-scene.add(axesHelper)
+// const axesHelper = new THREE.AxesHelper(5)
+// scene.add(axesHelper)
 const camera = new THREE.PerspectiveCamera(
   75,
   window.innerWidth / window.innerHeight,
@@ -29,10 +29,13 @@ const renderer = new THREE.WebGLRenderer({
   alpha: true,
   antialias: true,
 })
-const texttureLoader = new THREE.TextureLoader()
 
-// const duckTextture = texttureLoader.load('../../../public/duck/glTF/DuckCM.png')
-const waterTextture = texttureLoader.load(
+/**
+ * texture
+ */
+const texttureLoader = new THREE.TextureLoader()
+const duckTexture = texttureLoader.load('../../../public/duck/glTF/DuckCM.png')
+const waterTexture = texttureLoader.load(
   `${import.meta.env.BASE_URL}cesium/Assets/Textures/waterNormalsSmall.jpg`,
 )
 async function addText() {
@@ -52,20 +55,13 @@ async function addText() {
       bevelOffset: 0,
       bevelSegments: 4, // 是 bevelSegments，不是 bevelSegements
     })
-    textGeometry.computeBoundingBox()
-    console.log(textGeometry.boundingBox)
-    textGeometry.translate(
-      -(textGeometry.boundingBox!.max.x - 0.02) * 0.5,
-      -(textGeometry.boundingBox!.max.y - 0.02) * 0.5,
-      -(textGeometry.boundingBox!.max.z - 0.04) * 0.5,
-    )
     // 默认锚点在左下角基线，居中后才好摆在原点
-    // textGeometry.center()
+    textGeometry.center()
 
     const text = new THREE.Mesh(
       textGeometry,
       new THREE.MeshMatcapMaterial({
-        matcap: waterTextture,
+        matcap: waterTexture,
       }),
     )
     // 0.5 的原始尺寸在半径 15 的场景里几乎看不见。
@@ -77,70 +73,88 @@ async function addText() {
   }
 }
 
-/** 球半径：相机距离要按它算，否则很容易被"关"进球里面 */
-const SPHERE_RADIUS = 1
-
 /**
- * 细分段数：横向（经线方向）/ 纵向（纬线方向）。
- * 球是拿多边形逼近出来的，圆周被切成 widthSegments 段直线；
- * 球越大、离镜头越近，这些弦越明显 —— 轮廓上就成了折线而不是弧。
- * 32 × 16 适合拳头大的球，占满屏幕的球得给到 96 × 48
+ * mesh includes geometry and material
  */
-const SEGMENTS_X = 32
-const SEGMENTS_Y = 16
 
-const geometry = new THREE.SphereGeometry(SPHERE_RADIUS, SEGMENTS_X, SEGMENTS_Y)
-
-camera.position.set(0, 1, 10)
 const material = new THREE.MeshStandardMaterial({
-  color: 0x9aa29a,
-  roughness: 0.45,
-  metalness: 0.6,
+  roughness: 0.4,
 })
 
-const GRID_SIZE = 200
+const g1 = new THREE.SphereGeometry(1, 32, 16)
+camera.position.set(0, 5, 5)
 
-const cube = new THREE.Mesh(geometry, material)
-cube.position.x = -3
-cube.position.z = -10
-scene.add(cube)
-// scene.fog = new THREE.Fog(0x3f7b9d,GRID_SIZE,GRID_SIZE)
+const sphere = new THREE.Mesh(g1, material)
+sphere.position.set(-3, 1, 0)
 
-const grid = new THREE.Mesh(
-  new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE),
-  // cell = 一格多少世界单位。默认 1 在这么大的场景里会密成一片灰
-  createGridMaterial(GRID_SIZE, { cell: 5 }),
-)
-grid.rotation.x = -Math.PI / 2
-// 把地面挪到球底部，球才是「放在地上」而不是「被地面切成两半」
-grid.position.y = -SPHERE_RADIUS
-scene.add(grid)
+const g2 = new THREE.BoxGeometry(1, 1, 1)
+const box = new THREE.Mesh(g2, material)
+box.position.set(0, 1, 0)
+const g3 = new THREE.TorusGeometry()
+const torus = new THREE.Mesh(g3, material)
+torus.position.set(3, 1, 0)
 
-// // 金属没有漫射，全靠反射。没有环境贴图时 metalness=1 就是纯黑，
-// // 调 roughness 也不会有变化 —— 先给它一个能反射的"房间"
-// const pmrem = new THREE.PMREMGenerator(renderer)
-// scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-// pmrem.dispose()
+const g4 = new THREE.PlaneGeometry(20, 20)
+const plane = new THREE.Mesh(g4, material)
+plane.rotation.x = -Math.PI / 2
+plane.position.y = -2
+scene.add(sphere, box, torus, plane)
 
-// 补一盏有方向的主光，让高光点明确可见，拖 roughness 时能看出高光从锐利变弥散
-const light = new THREE.AmbientLight(0xffffff, 0.5)
-camera.add(light)
-const pLight = new THREE.DirectionalLight(0xffffff, 2)
-pLight.position.set(5, 8, 6)
-scene.add(pLight)
+/**
+ * light
+ */
+const ambientLight = new THREE.AmbientLight(0xffffff, 0.2)
+scene.add(ambientLight)
 
+const directionLight = new THREE.DirectionalLight(0x00fffc, 0.3)
+scene.add(directionLight)
+
+const sphereLight = new THREE.HemisphereLight(0xff0000, 0x0000ff, 0.3)
+scene.add(sphereLight)
+
+const pointLight = new THREE.PointLight(0xff0000, 5, 10, 2)
+pointLight.position.set(1, -1, 1)
+scene.add(pointLight)
+
+const rectLight = new THREE.RectAreaLight(0x00fff0, 5, 1, 1)
+scene.add(rectLight)
+
+const spotLight = new THREE.SpotLight(0xff00ff, 4, 10, Math.PI * 0.1, 1, 1)
+spotLight.position.set(0, 2, 3)
+scene.add(spotLight)
+/**
+ * controller
+ */
 const controller = new OrbitControls(camera, renderer.domElement)
 controller.update()
 controller.enableDamping = true
 controller.maxPolarAngle = Math.PI / 2
+
+/**
+ * animation
+ */
+
+const clock = new THREE.Clock()
+let frame = 0
 function tick() {
+  const elapsedTime = clock.getElapsedTime()
+  sphere.rotation.x = Math.sin(elapsedTime)
+  sphere.rotation.y = Math.cos(elapsedTime)
+  box.rotation.x = Math.sin(elapsedTime)
+  box.rotation.y = Math.cos(elapsedTime)
+  torus.rotation.x = Math.sin(elapsedTime)
+  torus.rotation.y = Math.cos(elapsedTime)
   controller.update()
   renderer.render(scene, camera)
 
-  requestAnimationFrame(tick)
+  frame = requestAnimationFrame(tick)
 }
 
 tick()
+
+/**
+ * screen
+ */
 
 async function screenFullFn() {
   try {
@@ -170,25 +184,23 @@ function resizeRenderer() {
   camera.aspect = clientWidth / clientHeight
   camera.updateProjectionMatrix()
 }
+/**
+ * gui
+ */
 
 const gui = new GUI({
   title: 'control panel',
 })
 gui.add(material, 'metalness').min(0).max(1).step(0.01).name('metalness')
 gui.add(material, 'roughness').min(0).max(1).step(0.01).name('roughness')
+// gui.add(ambientLight, 'intensity').min(0).max(1).step(0.01).name('ambientLight intensity')
 gui.close()
 const debugFolder = gui.addFolder('folder')
 debugFolder.close()
-const params = {
-  color: '#9aa29a',
-}
 
-debugFolder.add(cube.position, 'y').min(-3).max(3).step(0.01)
-debugFolder.addColor(params, 'color').onChange((value: typeof params.color) => {
-  material.color.set(value)
-})
-debugFolder.add(cube.material, 'wireframe')
-
+/**
+ * lifecycle
+ */
 onMounted(() => {
   // 注册与移除必须是同一个函数引用，否则 removeEventListener 无效
   window.addEventListener('resize', resizeRenderer)
@@ -198,11 +210,12 @@ onMounted(() => {
     nullscene.value.appendChild(renderer.domElement)
   }
   renderer.render(scene, camera)
-  void addText()
+  // void addText()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeRenderer)
+  cancelAnimationFrame(frame)
   gui.destroy()
 })
 </script>
