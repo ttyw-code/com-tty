@@ -8,6 +8,21 @@ import inspect from 'vite-plugin-inspect' // vite inspect plugin
 import autoImport from 'unplugin-auto-import/vite'
 import glsl from 'vite-plugin-glsl'
 
+/**
+ * 部署基路径 —— 决定构建产物里所有资源 URL 的前缀
+ *
+ * - 本地 dev：'/'（必须，否则 dev server 找不到 /src/main.ts）
+ * - GitHub Pages：站点在 https://<user>.github.io/com-tty/ 子路径下，需要 '/com-tty/'
+ * - Vercel / 自有域名：站点在根路径，需要 '/'
+ *
+ * Vercel 会自动注入 VERCEL=1，所以不用手配。其它平台用 VITE_BASE 显式覆盖。
+ */
+function resolveBase(command: string) {
+  if (process.env.VITE_BASE) return process.env.VITE_BASE
+  if (process.env.VERCEL) return '/'
+  return command === 'build' ? '/com-tty/' : '/'
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => {
   return {
@@ -62,10 +77,7 @@ export default defineConfig(({ command }) => {
         },
       },
     },
-    base:
-      process.env.NODE_ENV === 'production'
-        ? '/com-tty/' // 替换为你的仓库名
-        : '/',
+    base: resolveBase(command),
     build: {
       outDir: 'dist',
     },
