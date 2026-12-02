@@ -4,7 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
  * 路由表 —— 全站唯一的页面清单
  *
  * 约定：
- * 1. component 一律懒加载，按页面自动分包，首屏不必下载 cesium / three
+ * 1. component 一律懒加载，按页面自动分包，首屏不必下载 three
  * 2. name 必填，站内跳转只用命名路由，改 path 不用改调用处
  * 3. meta.title 用于标签页标题（见 index.ts 的 afterEach）和导航文案
  * 4. meta.nav 控制是否出现在顶部导航栏，顺序即声明顺序
@@ -52,18 +52,11 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'R8', nav: true, hideNav: true },
   },
   {
-    path: '/cesium',
-    name: 'cesium',
-    component: () => import('@/views/cesium/index.vue'),
-    meta: { title: 'Cesium', nav: true, hideNav: true },
-  },
-  {
     path: '/flotation',
     name: 'flotation',
     component: () => import('@/views/flotation/index.vue'),
     meta: { title: 'Flotation', nav: true, hideNav: true },
   },
-
   {
     path: '/null-scene',
     name: 'null-scene',
@@ -75,6 +68,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'keyboard',
     component: () => import('@/views/keyboard/index.vue'),
     meta: { title: 'Keyboard', nav: true, hideNav: true },
+  },
+  {
+    path: '/earth',
+    name: 'earth',
+    component: () => import('@/views/earth/index.vue'),
+    meta: { title: 'Earth', nav: true, hideNav: true },
   },
   {
     path: '/:pathMatch(.*)*',

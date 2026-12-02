@@ -11,14 +11,11 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js'
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js'
-// import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import GUI from 'lil-gui'
-import { createGridMaterial } from '@/utils/3DUtils/threeMaterials'
 
 const nullscene = ref<HTMLElement | null>(null)
 const scene = new THREE.Scene()
-// const axesHelper = new THREE.AxesHelper(5)
-// scene.add(axesHelper)
+
 const camera = new THREE.PerspectiveCamera(
   75,
   window.innerWidth / window.innerHeight,
@@ -34,9 +31,8 @@ const renderer = new THREE.WebGLRenderer({
  * texture
  */
 const texttureLoader = new THREE.TextureLoader()
-const duckTexture = texttureLoader.load('../../../public/duck/glTF/DuckCM.png')
 const waterTexture = texttureLoader.load(
-  `${import.meta.env.BASE_URL}cesium/Assets/Textures/waterNormalsSmall.jpg`,
+  `${import.meta.env.BASE_URL}textures/waterNormalsSmall.jpg`,
 )
 async function addText() {
   try {
@@ -44,7 +40,7 @@ async function addText() {
       `${import.meta.env.BASE_URL}fonts/helvetiker_regular.typeface.json`,
     )
 
-    const textGeometry = new TextGeometry('Hello CRRC', {
+    const textGeometry = new TextGeometry('Hello 3JS', {
       font,
       size: 0.5,
       depth: 0.2, // r163 起 height 改名 depth，老名字只打一条 deprecation 警告
@@ -66,7 +62,8 @@ async function addText() {
     )
     // 0.5 的原始尺寸在半径 15 的场景里几乎看不见。
     // 用整体缩放而不是去调 size/depth/bevel 一堆数：等比缩放不会把倒角拉变形
-    text.scale.setScalar(4)
+    text.scale.setScalar(2)
+    text.position.y = 5
     scene.add(text)
   } catch (error) {
     console.error('Failed to load text font:', error)
@@ -82,7 +79,7 @@ const material = new THREE.MeshStandardMaterial({
 })
 
 const g1 = new THREE.SphereGeometry(1, 32, 16)
-camera.position.set(0, 5, 5)
+camera.position.set(0, 5, 10)
 
 const sphere = new THREE.Mesh(g1, material)
 sphere.position.set(-3, 1, 0)
@@ -193,7 +190,12 @@ const gui = new GUI({
 })
 gui.add(material, 'metalness').min(0).max(1).step(0.01).name('metalness')
 gui.add(material, 'roughness').min(0).max(1).step(0.01).name('roughness')
-// gui.add(ambientLight, 'intensity').min(0).max(1).step(0.01).name('ambientLight intensity')
+gui
+  .add(ambientLight, 'intensity')
+  .min(0)
+  .max(1)
+  .step(0.01)
+  .name('ambientLight intensity')
 gui.close()
 const debugFolder = gui.addFolder('folder')
 debugFolder.close()
@@ -210,7 +212,7 @@ onMounted(() => {
     nullscene.value.appendChild(renderer.domElement)
   }
   renderer.render(scene, camera)
-  // void addText()
+  void addText()
 })
 
 onBeforeUnmount(() => {
