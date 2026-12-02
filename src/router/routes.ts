@@ -76,6 +76,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Earth', nav: true, hideNav: true },
   },
   {
+    path: '/LabRoom',
+    name: 'LabRoom',
+    component: () => import('@/views/lab-room/index.vue'),
+    meta: { title: 'LabRoom', nav: true, hideNav: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/not-found/index.vue'),

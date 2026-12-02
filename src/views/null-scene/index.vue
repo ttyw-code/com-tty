@@ -27,6 +27,9 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
 })
 
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
 /**
  * texture
  */
@@ -83,18 +86,22 @@ camera.position.set(0, 5, 10)
 
 const sphere = new THREE.Mesh(g1, material)
 sphere.position.set(-3, 1, 0)
+sphere.castShadow = true
 
 const g2 = new THREE.BoxGeometry(1, 1, 1)
 const box = new THREE.Mesh(g2, material)
 box.position.set(0, 1, 0)
+box.castShadow = true
 const g3 = new THREE.TorusGeometry()
 const torus = new THREE.Mesh(g3, material)
 torus.position.set(3, 1, 0)
+torus.castShadow = true
 
-const g4 = new THREE.PlaneGeometry(20, 20)
+const g4 = new THREE.PlaneGeometry(50, 50)
 const plane = new THREE.Mesh(g4, material)
 plane.rotation.x = -Math.PI / 2
 plane.position.y = -2
+plane.receiveShadow = true
 scene.add(sphere, box, torus, plane)
 
 /**
@@ -103,21 +110,48 @@ scene.add(sphere, box, torus, plane)
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.2)
 scene.add(ambientLight)
 
-const directionLight = new THREE.DirectionalLight(0x00fffc, 0.3)
+const directionLight = new THREE.DirectionalLight(0x00fffc, 1)
+directionLight.position.set(10, 5, 5)
+directionLight.castShadow = true
+directionLight.shadow.mapSize.x = 1024
+directionLight.shadow.mapSize.y = 1024
 scene.add(directionLight)
+directionLight.shadow.camera.far = 30
+directionLight.shadow.camera.near = 1
+directionLight.shadow.camera.top = 10
+directionLight.shadow.camera.bottom = -10
+directionLight.shadow.camera.left = -10
+directionLight.shadow.camera.right = 10
+// directionLight.shadow.radius = 10
+const directionalLightCameraHelper = new THREE.CameraHelper(
+  directionLight.shadow.camera,
+)
+scene.add(directionalLightCameraHelper)
 
 const sphereLight = new THREE.HemisphereLight(0xff0000, 0x0000ff, 0.3)
 scene.add(sphereLight)
 
-const pointLight = new THREE.PointLight(0xff0000, 5, 10, 2)
-pointLight.position.set(1, -1, 1)
+const pointLight = new THREE.PointLight(0xff0000, 100, 10, 2)
+pointLight.position.set(-3, 5, 1)
+pointLight.castShadow = true
+const pointLightCameraHelper = new THREE.CameraHelper(pointLight.shadow.camera)
+pointLight.shadow.camera.near = 1
+pointLight.shadow.camera.far = 5
+scene.add(pointLightCameraHelper)
 scene.add(pointLight)
 
 const rectLight = new THREE.RectAreaLight(0x00fff0, 5, 1, 1)
 scene.add(rectLight)
 
-const spotLight = new THREE.SpotLight(0xff00ff, 4, 10, Math.PI * 0.1, 1, 1)
-spotLight.position.set(0, 2, 3)
+const spotLight = new THREE.SpotLight(0xff00ff, 200, 20, Math.PI * 0.45)
+spotLight.position.set(0, 10, 2)
+spotLight.castShadow = true
+spotLight.shadow.camera.far = 15
+spotLight.shadow.camera.near = 1
+spotLight.shadow.mapSize.x = 4096
+spotLight.shadow.mapSize.y = 4096
+const spotLightCameraHelper = new THREE.CameraHelper(spotLight.shadow.camera)
+scene.add(spotLightCameraHelper)
 scene.add(spotLight)
 /**
  * controller
@@ -135,8 +169,8 @@ const clock = new THREE.Clock()
 let frame = 0
 function tick() {
   const elapsedTime = clock.getElapsedTime()
-  sphere.rotation.x = Math.sin(elapsedTime)
-  sphere.rotation.y = Math.cos(elapsedTime)
+  sphere.position.x = Math.sin(elapsedTime) - 4
+  sphere.position.z = Math.cos(elapsedTime)
   box.rotation.x = Math.sin(elapsedTime)
   box.rotation.y = Math.cos(elapsedTime)
   torus.rotation.x = Math.sin(elapsedTime)
