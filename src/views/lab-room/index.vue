@@ -6,14 +6,14 @@
 import { useThree } from '@/utils/3DUtils/useThree'
 import { ROOM, createWalls } from './labWalls'
 import * as THREE from 'three'
-// import { creatForest } from './forest'
+import { creatForest } from './forest'
 
 const container = ref<HTMLElement | null>(null)
 
 const { onReady } = useThree(container, {
   bgColor: 0x15171c,
   // 站在房间右前方外侧，斜看进三面墙围出的角落；再近一点地面前沿会贴边
-  cameraPosition: { x: 0, y: 12.8, z: 6.4 },
+  cameraPosition: { x: 0, y: 6.4, z: 10.8 },
   fov: 50,
 })
 
@@ -25,7 +25,7 @@ onReady(({ scene, controls }) => {
   const sun = new THREE.DirectionalLight(0xffffff, 1.1)
   sun.position.set(8, 9, 5)
   scene.add(sun)
-  // creatForest(scene)
+  creatForest(scene)
   const room = createWalls().group
   room.position.set(1.5, 0, 0)
   scene.add(room)

@@ -3,7 +3,7 @@
   "semi": false,
   "bracketSpacing": true,
   "htmlWhitespaceSensitivity": "ignore",
-  "endOfLine": "auto",
+  "endOfLine": "lf",
   "trailingComma": "all",
   "tabWidth": 2
 }
