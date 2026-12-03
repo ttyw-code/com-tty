@@ -1,0 +1,9 @@
+/dist/*
+/html/*
+.local
+/node_modules/**
+**/*.svg
+**/*.sh
+/public/*
+# 插件生成的产物，不要格式化（否则每次 dev 重写都产生 diff）
+types/auto/
