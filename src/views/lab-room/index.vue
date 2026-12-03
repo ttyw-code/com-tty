@@ -17,7 +17,7 @@ const { onReady } = useThree(container, {
   fov: 50,
 })
 
-onReady(({ scene, camera, controls }) => {
+onReady(({ scene, controls }) => {
   // 天光打底：天空偏白、地面反射偏灰，保证背光面不会死黑
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb0b4ba, 0.65))
 
