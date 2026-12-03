@@ -28,18 +28,6 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Periodict', nav: true },
   },
   {
-    path: '/aspect-ratio',
-    name: 'aspect-ratio',
-    component: () => import('@/views/aspect-ratio/index.vue'),
-    meta: { title: 'Other', nav: true },
-  },
-  {
-    path: '/example',
-    name: 'example',
-    component: () => import('@/views/example/index.vue'),
-    meta: { title: 'Example', nav: true },
-  },
-  {
     path: '/small3d',
     name: 'small3d',
     component: () => import('@/views/small3d/index.vue'),

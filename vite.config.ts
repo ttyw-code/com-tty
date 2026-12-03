@@ -3,7 +3,6 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'node:path'
 import { createSvgIconsPlugin } from 'vite-plugin-svg-icons' //vite svg plugin
-import { viteMockServe } from 'vite-plugin-mock'
 import inspect from 'vite-plugin-inspect' // vite inspect plugin
 import autoImport from 'unplugin-auto-import/vite'
 import glsl from 'vite-plugin-glsl'
@@ -45,10 +44,6 @@ export default defineConfig(({ command }) => {
         iconDirs: [resolve(process.cwd(), 'src/assets/icons')],
         // Specify symbolId format
         symbolId: 'icon-[dir]-[name]',
-      }),
-      viteMockServe({
-        mockPath: './mock',
-        localEnabled: command === 'serve',
       }),
     ],
     resolve: {
