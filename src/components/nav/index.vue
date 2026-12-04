@@ -1,17 +1,44 @@
 <template>
   <div>
     <header class="site-header" :class="{ 'is-scrolled': scrolled }">
-      <nav class="site-header__nav">
+      <nav ref="navEl" class="site-header__nav">
+        <!-- 站点图标：public/favicon.svg，走 BASE_URL 适配 GitHub Pages 子路径 -->
         <RouterLink
-          v-for="item in navItems"
-          :key="item.name"
-          :to="{ name: item.name }"
+          class="site-header__brand"
+          :to="{ name: 'home' }"
+          aria-label="首页"
         >
-          {{ item.label }}
+          <img :src="faviconUrl" alt="" width="24" height="24" />
         </RouterLink>
-        <!-- 主题切换与返回：整组靠导航栏右侧 -->
-        <div class="site-header__actions">
-          <!-- 主题切换按钮：图标取自 src/assets/icons 下的 light.svg / dark.svg（图标名与主题名一致） -->
+
+        <!-- 展开态：全部路由 -->
+        <template v-if="!collapsed">
+          <RouterLink
+            v-for="item in navItems"
+            :key="item.name"
+            :to="{ name: item.name }"
+          >
+            {{ item.label }}
+          </RouterLink>
+        </template>
+
+        <!-- 折叠态：左侧只保留 home -->
+        <RouterLink v-else-if="homeItem" :to="{ name: homeItem.name }">
+          {{ homeItem.label }}
+        </RouterLink>
+
+        <div ref="actionsEl" class="site-header__actions">
+          <!-- 折叠时才出现的下拉入口 -->
+          <button
+            v-if="collapsed"
+            class="menu-toggle"
+            :aria-expanded="menuOpen"
+            aria-label="打开导航菜单"
+            @click="menuOpen = !menuOpen"
+          >
+            <svg-icon name="menu" width="16px" height="16px" />
+          </button>
+
           <button
             class="theme-toggle"
             @click="onToggle"
@@ -20,8 +47,31 @@
           >
             <svg-icon :name="current" width="16px" height="16px" />
           </button>
-          <RouterLink class="back" :to="{ name: 'home' }" aria-label="返回主页">
-            <svg-icon name="return" width="20px" height="20px" />
+          <button class="back" aria-label="返回主页" @click="backHome">
+            <svg-icon name="return" width="16px" height="16px" />
+          </button>
+
+          <!-- 下拉菜单：绝对定位，不参与上面的宽度测量 -->
+          <div v-if="collapsed && menuOpen" class="nav-dropdown">
+            <RouterLink
+              v-for="item in dropdownItems"
+              :key="item.name"
+              :to="{ name: item.name }"
+              @click="menuOpen = false"
+            >
+              {{ item.label }}
+            </RouterLink>
+          </div>
+        </div>
+
+        <!-- 隐藏测量行：始终渲染全部链接，用来算"全展开需要多宽" -->
+        <div ref="measureRow" class="nav-measure" aria-hidden="true">
+          <RouterLink
+            v-for="item in navItems"
+            :key="item.name"
+            :to="{ name: item.name }"
+          >
+            {{ item.label }}
           </RouterLink>
         </div>
       </nav>
@@ -44,6 +94,15 @@ const navItems = computed(() =>
       label: route.meta?.title ?? String(route.name),
     })),
 )
+const homeItem = computed(
+  () =>
+    navItems.value.find((item) => item.name === 'home') ?? navItems.value[0],
+)
+const dropdownItems = computed(() =>
+  navItems.value.filter((item) => item.name !== homeItem.value?.name),
+)
+
+const faviconUrl = `${import.meta.env.BASE_URL}favicon.svg`
 
 const current = ref<'light' | 'dark'>(getTheme())
 const ariaLabel = ref(
@@ -54,6 +113,9 @@ function onToggle() {
   const next = toggleTheme()
   current.value = next
   ariaLabel.value = next === 'dark' ? '切换至亮色主题' : '切换至暗色主题'
+}
+function backHome() {
+  router.push({ name: 'home' })
 }
 
 // subscribe to theme changes in case other parts change it
@@ -67,6 +129,65 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (off) off()
 })
+
+/**
+ * 响应式折叠：隐藏测量行里始终渲染全部链接，量出"全展开需要多宽"，
+ * 再和导航容器的可用宽度比较。放不下就只留 home，其余收进下拉。
+ *
+ * ⚠️ 计算时把 menu 按钮宽度固定计入：折叠后 actions 里会多出这个按钮，
+ * 如果不抵消，测量会跟着折叠状态变化，来回抖动。
+ */
+const navEl = ref<HTMLElement | null>(null)
+const actionsEl = ref<HTMLElement | null>(null)
+const measureRow = ref<HTMLElement | null>(null)
+const collapsed = ref(false)
+const menuOpen = ref(false)
+
+const BRAND_WIDTH = 30 // 22px 图标 + 8px 间距
+const MENU_BUTTON_WIDTH = 40 // 32px 按钮 + 0.4rem 间距
+const TOLERANCE = 8
+
+const measure = () => {
+  const nav = navEl.value
+  const row = measureRow.value
+  const actions = actionsEl.value
+  if (!nav || !row || !actions) return
+
+  const style = getComputedStyle(nav)
+  const paddingX =
+    parseFloat(style.paddingLeft || '0') + parseFloat(style.paddingRight || '0')
+  const available = nav.clientWidth - paddingX
+
+  // 把 actions 宽度归一到"没有 menu 按钮"的状态，两种折叠态下结果一致
+  const actionsCore =
+    actions.offsetWidth - (collapsed.value ? MENU_BUTTON_WIDTH : 0)
+  const needed =
+    BRAND_WIDTH + row.scrollWidth + actionsCore + MENU_BUTTON_WIDTH + TOLERANCE
+
+  collapsed.value = needed > available
+}
+
+let measureObserver: ResizeObserver | null = null
+onMounted(() => {
+  measure()
+  if (navEl.value) {
+    measureObserver = new ResizeObserver(measure)
+    measureObserver.observe(navEl.value)
+  }
+})
+onBeforeUnmount(() => {
+  measureObserver?.disconnect()
+  measureObserver = null
+})
+
+// 点击导航外部关闭下拉
+const onDocumentClick = (event: MouseEvent) => {
+  if (!navEl.value) return
+  if (navEl.value.contains(event.target as Node)) return
+  menuOpen.value = false
+}
+onMounted(() => document.addEventListener('click', onDocumentClick))
+onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
 
 /**
  * 滚动状态：顶部时通栏贴边、无边框；向下滚动后收成浮动胶囊。
@@ -96,6 +217,7 @@ const route = useRoute()
 watch(
   () => route.fullPath,
   async () => {
+    menuOpen.value = false
     await nextTick()
     readScroll()
   },
@@ -148,8 +270,9 @@ onBeforeUnmount(() => {
   }
 
   a {
-    padding: 10px;
+    padding: 6px;
     text-decoration: none;
+    white-space: nowrap;
     transition: color 160ms ease;
 
     &:hover {
@@ -160,12 +283,13 @@ onBeforeUnmount(() => {
 
 .site-header__nav {
   pointer-events: auto;
+  position: relative;
   display: flex;
   align-items: center;
   width: 100%;
   max-width: var(--nav-max-width);
   height: var(--nav-height);
-  padding: 0 clamp(16px, 3vw, 40px);
+  padding: 0 clamp(10px, 3vw, 20px);
   color: var(--muted);
   background: var(--nav-bg);
   border: 1px solid var(--nav-border);
@@ -175,8 +299,30 @@ onBeforeUnmount(() => {
   transition: 600ms var(--nav-ease);
 }
 
-// 主题切换 + 返回主页：margin-left: auto 把整组推到导航栏最右侧
+.site-header__brand {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  img {
+    display: block;
+  }
+}
+
+// 隐藏测量行：必须和真实链接共用字体与 padding，才能量得准
+.nav-measure {
+  position: absolute;
+  top: -9999px;
+  left: -9999px;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+}
+
+// 主题切换 + 返回 + 菜单：margin-left: auto 把整组推到导航栏最右侧
 .site-header__actions {
+  position: relative;
   margin-left: auto;
   flex-shrink: 0;
   display: flex;
@@ -184,17 +330,45 @@ onBeforeUnmount(() => {
   gap: 0.4rem;
 }
 
-.theme-toggle {
-  width: 40px;
-  height: 36px;
-  border-radius: 6px;
+.theme-toggle,
+.back,
+.menu-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   color: var(--muted);
   transition: 160ms all;
+
+  &:hover {
+    scale: 1.1;
+    background-color: #ffffff1f;
+  }
 }
 
-.theme-toggle:hover,
-.back:hover {
-  scale: 1.2;
+.nav-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+
+  a {
+    padding: 9px 12px;
+    border-radius: 8px;
+    color: var(--text);
+
+    &:hover {
+      color: var(--accent);
+      background: var(--surface-2);
+    }
+  }
 }
 
 // 偏好减少动态效果时直接切状态，不做位移/圆角/模糊的过渡
