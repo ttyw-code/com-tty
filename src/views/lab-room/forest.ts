@@ -1,8 +1,8 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
-import * as THREE from 'three'
+// import * as THREE from 'three'
 
-export async function creatForest(scene: THREE.Scene) {
+export async function creatForest() {
   try {
     const loader = new GLTFLoader()
     const dracoLoader = new DRACOLoader()
@@ -18,7 +18,7 @@ export async function creatForest(scene: THREE.Scene) {
         model.scene.position.z = -5
         model.scene.position.y = 0
         console.log('model:', model)
-        scene.add(model.scene)
+        // scene.add(model.scene)
       },
       undefined,
       (error) => {

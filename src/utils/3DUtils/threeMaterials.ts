@@ -20,7 +20,7 @@ export const SCENE_COLORS = {
   /** 被减 / 并 / 交的球体 */
   csgSphere: 0xffbb55,
   /** 原始包围盒高亮 */
-  highlight: 0x8a9fff,
+  highlight: 0xff88cc,
   /** 参考网格线条 */
   grid: 0x8a93a5,
 } as const
@@ -42,7 +42,7 @@ export const csgSphereMaterial = new THREE.MeshStandardMaterial({
 /** 原始包围盒的高亮材质，比主体更亮更光滑一点 */
 export const highlightMaterial = new THREE.MeshStandardMaterial({
   color: SCENE_COLORS.highlight,
-  metalness: 0.1,
+  metalness: 1,
   roughness: 0.4,
 })
 
