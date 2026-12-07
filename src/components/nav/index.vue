@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
   }
 
   a {
-    padding: 6px;
+    padding: 7px;
     text-decoration: none;
     white-space: nowrap;
     transition: color 160ms ease;
