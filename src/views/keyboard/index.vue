@@ -74,8 +74,8 @@ const SHOTS = [
     target: new THREE.Vector3(-0.05, 0.01, 0),
   },
   {
-    pos: new THREE.Vector3(-0.24, 0.15, -0.28),
-    target: new THREE.Vector3(-0.045, 0.015, 0),
+    pos: new THREE.Vector3(-0.24, -0.08, -0.28),
+    target: new THREE.Vector3(-0.045, 0.01, 0),
   },
 ]
 
@@ -255,6 +255,7 @@ onBeforeRender(({ elapsed, delta, camera }) => {
 
 onMounted(() => {
   scroller = document.querySelector('main')
+  console.log('scrolloer:', scroller)
   scroller?.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   container.value?.addEventListener('pointerdown', onClick)
