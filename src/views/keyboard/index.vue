@@ -255,7 +255,7 @@ onBeforeRender(({ elapsed, delta, camera }) => {
 
 onMounted(() => {
   scroller = document.querySelector('main')
-  console.log('scrolloer:', scroller)
+  console.log('scroller:', scroller)
   scroller?.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   container.value?.addEventListener('pointerdown', onClick)

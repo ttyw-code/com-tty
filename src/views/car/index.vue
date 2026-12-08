@@ -7,46 +7,87 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { useThree } from '@/utils/3DUtils/useThree'
-import {
-  createGridMaterial,
-  getCarMaterial,
-} from '@/utils/3DUtils/threeMaterials'
+import { getCarMaterial } from '@/utils/3DUtils/threeMaterials'
 import { loadObjModel } from '@/utils/3DUtils/loadModel'
 
-/** 场景底色更深一点，车漆和环境反射更跳 */
+/** 场景底色：只在环境贴图加载失败时可见 */
 const BG_COLOR = 0x15171c
-const GRID_SIZE = 200
 
 const container = ref<HTMLElement | null>(null)
+
+/**
+ * 画一张"中心实、边缘透明"的径向渐变贴图。
+ * 地面和接地阴影共用这一套：地面给车一个落脚点，阴影把车"按"在地上
+ */
+function createRadialFade(inner: string, outer: string, size = 256) {
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const half = size / 2
+    const gradient = ctx.createRadialGradient(half, half, 0, half, half, half)
+    gradient.addColorStop(0, inner)
+    gradient.addColorStop(1, outer)
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, size, size)
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
 
 const { onReady } = useThree(container, {
   bgColor: BG_COLOR,
   // 略高于车身、斜后方 45°，能同时看到侧面和车顶
-  cameraPosition: { x: 4, y: 2.4, z: 5 },
+  cameraPosition: { x: 3.0, y: 1.5, z: 4.1 },
 })
 
 onReady(async ({ scene, renderer, controls }) => {
-  // 金属和玻璃的质感全靠环境反射：没有 envMap 时 metalness 越高越接近纯黑
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 0.95
+
+  const textureLoader = new THREE.TextureLoader()
+  const texture = await textureLoader.loadAsync(
+    `${import.meta.env.BASE_URL}HdrOutdoor/HdrOutdoorFieldDayOvercast004_JPG_2K.jpg`,
+  )
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.mapping = THREE.EquirectangularReflectionMapping
+
+  // 背景用**原始 2K 等距柱状图**，不要用 PMREM 的结果：
+  // PMREM 输出的是低分辨率 cubemap（给粗糙度模糊用的），拿来当壁纸一定糊
+  scene.background = texture
+  scene.backgroundIntensity = 1.0
+
+  // 反射用 PMREM 预处理过的版本，roughness 才有正确的模糊梯度
   const pmrem = new THREE.PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  pmrem.compileEquirectangularShader()
+  const envRT = pmrem.fromEquirectangular(texture)
+  scene.environment = envRT.texture
+
+  // 反射强度：车漆要"有环境色"，但 envMapIntensity 给到 3 会变成镀铬玩具
+  scene.environmentIntensity = 1.2
+
+  // ⚠️ 这里不能 dispose(texture)：它现在是背景，场景还在用
   pmrem.dispose()
 
-  // 环境贴图之外补一盏主光，让车身的明暗有明确方向
-  scene.add(new THREE.AmbientLight(0xffffff, 0.2))
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.2)
+  // ---- 光照：阴天 HDRI 本身很平，靠灯造出体积 ----
+  // 环境贴图已经提供了基础照明，环境光再加就是重复，只会更平
+  scene.add(new THREE.AmbientLight(0xffffff, 0.08))
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
   keyLight.position.set(4, 8, 6)
   scene.add(keyLight)
+  // 冷色轮廓光从背侧勾一下，把车从背景里"剥离"出来
+  const rimLight = new THREE.DirectionalLight(0x9fb4c8, 0.6)
+  rimLight.position.set(-6, 3, -6)
+  scene.add(rimLight)
 
-  // 地面网格 + 同色雾：远处自然淡出，不出现网格边界
-  const grid = new THREE.Mesh(
-    new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE),
-    createGridMaterial(GRID_SIZE),
-  )
-  grid.rotation.x = -Math.PI / 2
-  scene.add(grid)
-  scene.fog = new THREE.Fog(BG_COLOR, 2, 60)
+  // ---- 不再铺假地面 ----
+  // 背景是真实户外照片（自带草地与地平线），再放一块自造地面只会在车周围
+  // 形成一圈颜色不同的"补丁"。落地感改由车下的接触阴影来提供，见下方。
 
   // 视线略抬到车身中部，旋转时车不会偏离画面中心
   if (controls) {
@@ -65,16 +106,37 @@ onReady(async ({ scene, renderer, controls }) => {
     const center = box.getCenter(new THREE.Vector3())
     car.position.x -= center.x
     car.position.z -= center.z
-    car.position.y -= box.min.y
+    // 再往下沉一点：真实照片里轮胎会轻微陷入草地，贴地感强很多
+    car.position.y -= box.min.y + 0.04
 
     // OBJ 保留了材质槽名（body color / chrome / tyre…），按名字分配材质
     car.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.material = getCarMaterial(child.name)
+        // 1.1 是"能看出环境色"和"变成镀铬玩具"之间的平衡点；
+        // 全局 scene.environmentIntensity 再乘一次，所以这里别给太高
+        child.material.envMapIntensity = 0.95
       }
     })
 
     scene.add(car)
+
+    // ---- 接地阴影：车辆"落在环境里"最关键的一笔 ----
+    // 尺寸按包围盒算，换模型不用改：比车身略大一圈，边缘完全淡出
+    const carSize = box.getSize(new THREE.Vector3())
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(carSize.x * 1.65, carSize.z * 1.35),
+      new THREE.MeshBasicMaterial({
+        map: createRadialFade('rgba(0,0,0,0.92)', 'rgba(0,0,0,0)'),
+        transparent: true,
+        depthWrite: false,
+      }),
+    )
+    shadow.rotation.x = -Math.PI / 2
+    // 略高于地面，避免和 ground 平面 z-fighting
+    shadow.position.y = 0.004
+    shadow.renderOrder = 1
+    scene.add(shadow)
   } catch (error) {
     console.error('Failed to load OBJ model:', error)
   }
