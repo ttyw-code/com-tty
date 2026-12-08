@@ -4,15 +4,15 @@ import * as THREE from 'three'
  * 学校化学实验室的一角：白瓷砖墙裙 + 浅色乳胶漆上墙 + 深灰踢脚。
  *
  * 只保留需要看的三面（左 / 里 / 底），另三面敞开，方便相机从斜上方看进去。
- * 尺寸按普通中学化学实验室取：开间 7m、净高 3.2m、进深 5.5m。
+ * 尺寸按中学化学实验室取：开间 12m、净高 3.2m、进深 6.5m。
  */
 export const ROOM = {
   /** 内腔宽度（x 方向） */
-  width: 7,
+  width: 12,
   /** 内腔净高（y 方向） */
   height: 3.2,
   /** 内腔进深（z 方向） */
-  depth: 5.5,
+  depth: 6.5,
 } as const
 
 /** 墙板厚度：贴砖 + 抹灰，比建筑剖面那种 120 墙薄 */
@@ -215,6 +215,17 @@ const trimMaterial = new THREE.MeshStandardMaterial({
   roughness: 0.45,
   metalness: 0.35,
   envMapIntensity: 0.8,
+})
+
+/**
+ * 天花板：浅灰乳胶漆，比墙更亮一点。
+ * 第一人称视角下它占了画面上半部分，颜色压太深会显得房间低矮压抑。
+ */
+const ceilingMaterial = new THREE.MeshStandardMaterial({
+  color: 0xcfd2cd,
+  roughness: 0.95,
+  metalness: 0,
+  envMapIntensity: 0.15,
 })
 
 /**
@@ -452,6 +463,12 @@ function buildWall(
 export interface WallsOptions {
   /** 渲染器支持的最大各向异性；贴图斜视时靠它保住砖缝细节，默认 8 */
   anisotropy?: number
+  /**
+   * 补全四面墙 + 天花板。
+   * 默认 false：只留三面，方便相机从外面斜看进去（轨道视角）。
+   * 第一人称漫游必须开 —— 否则转身就会看到房间外的虚空。
+   */
+  enclosed?: boolean
 }
 
 export async function createWalls(
@@ -476,6 +493,28 @@ export async function createWalls(
     buildWall(depth, { x: -width / 2, z: 0, rotationY: Math.PI / 2 }).group,
   )
 
+  if (options.enclosed) {
+    // 右墙：内表面 x = +width/2、朝 -x。局部 +x 同样要落到世界 -z，
+    // 但墙厚得往 +x（室外侧）长，所以用 -90° —— 用 +90° 会长到房间里去
+    const right = buildWall(depth, {
+      x: width / 2,
+      z: -depth,
+      rotationY: -Math.PI / 2,
+    }).group
+    // 命名是为了让页面能在"俯瞰视角"下把它们藏起来，否则会挡住视线
+    right.name = 'lab-wall-right'
+    group.add(right)
+
+    // 前墙：内表面 z = 0、朝 -z（房间在 z < 0 那一侧），墙厚往 +z 长
+    const front = buildWall(width + t, {
+      x: width / 2,
+      z: 0,
+      rotationY: Math.PI,
+    }).group
+    front.name = 'lab-wall-front'
+    group.add(front)
+  }
+
   // 地面往三侧各多铺一个墙厚：两侧盖住墙根，里侧托住里墙的底板，
   // 否则从右前方看，地面会比墙短一个 t，右下角出现台阶
   const floor = new THREE.Mesh(
@@ -486,6 +525,18 @@ export async function createWalls(
   floor.position.set(0, -t / 2, -(depth + t) / 2)
 
   group.add(floor)
+
+  if (options.enclosed) {
+    const ceiling = new THREE.Mesh(
+      // 与地面同尺寸，四边都盖住墙顶
+      new THREE.BoxGeometry(width + t * 2, t, depth + t),
+      ceilingMaterial,
+    )
+    ceiling.name = 'lab-ceiling'
+    // 房间净高到 y = height，天花板底面贴在这个高度上
+    ceiling.position.set(0, ROOM.height + t / 2, -(depth + t) / 2)
+    group.add(ceiling)
+  }
 
   return { group, material: back.paint }
 }
