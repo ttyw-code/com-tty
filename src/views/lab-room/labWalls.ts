@@ -10,9 +10,9 @@ export const ROOM = {
   /** 内腔宽度（x 方向） */
   width: 12,
   /** 内腔净高（y 方向） */
-  height: 3.2,
+  height: 4,
   /** 内腔进深（z 方向） */
-  depth: 6.5,
+  depth: 6.65,
 } as const
 
 /** 墙板厚度：贴砖 + 抹灰，比建筑剖面那种 120 墙薄 */
@@ -20,7 +20,7 @@ const WALL_THICKNESS = 0.08
 /** 踢脚高度，向室内凸出 10mm，让墙脚有一道细阴影 */
 const SKIRTING_HEIGHT = 0.14
 /** 瓷砖墙裙顶面标高（从地面算起） */
-const TILE_TOP = 1.4
+const TILE_TOP = 1.34
 /** 墙裙压顶收边条高度，压住瓷砖与涂料的接缝 */
 const TRIM_HEIGHT = 0.04
 /** 单块瓷砖边长：实验室墙裙常见 200×200 方砖 */
@@ -29,11 +29,6 @@ const TILE_SIZE = 0.2
 const TILES_PER_TEXTURE = 2
 /** 一张贴图代表的世界尺寸，用来把 repeat 换算成砖的块数 */
 const TEXTURE_SPAN = TILE_SIZE * TILES_PER_TEXTURE
-
-/** 上部涂料按墙板拼缝，一块板 1.2m，一张贴图铺 4 块 */
-const PANEL_WIDTH = 1.2
-const PANELS_PER_TEXTURE = 4
-const WALL_TEXTURE_SPAN = PANEL_WIDTH * PANELS_PER_TEXTURE
 
 /**
  * 板岩地砖贴图（Poliigon SlateFloorTile_7657，2K）。
@@ -52,7 +47,6 @@ const FLOOR_TEXTURE_FILES = {
 
 let tileTexture: THREE.CanvasTexture | null = null
 let floorTexture: THREE.CanvasTexture | null = null
-let wallTexture: THREE.CanvasTexture | null = null
 
 /**
  * 白瓷砖：深色砖缝 + 每块砖极轻的明度差。
@@ -150,53 +144,6 @@ function getFloorTexture(): THREE.CanvasTexture {
   return floorTexture
 }
 
-/* -------------------------------- 材质 -------------------------------- */
-
-/**
- * 上部涂料墙板：灰色乳胶漆 + 细颗粒噪点 + 竖向拼缝。
- * 参数照搬浮选演示里那面墙（同款噪点密度、缝色、灰度），只是去掉了它那条
- * 70% 高度的横缝 —— 那是 4.6m 高厂房墙的收边，3.2m 实验室用不上。
- */
-function getWallTexture(): THREE.CanvasTexture {
-  if (wallTexture) return wallTexture
-
-  const SIZE = 512
-  const canvas = document.createElement('canvas')
-  canvas.width = SIZE
-  canvas.height = SIZE
-
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    ctx.fillStyle = '#8e9295'
-    ctx.fillRect(0, 0, SIZE, SIZE)
-
-    // 滚涂的橘皮感：不真做凹凸，一层低透明度噪点就够
-    for (let i = 0; i < 4200; i++) {
-      const v = 120 + Math.floor(Math.random() * 40)
-      ctx.fillStyle = `rgba(${v}, ${v}, ${v}, 0.08)`
-      ctx.fillRect(Math.random() * SIZE, Math.random() * SIZE, 2, 2)
-    }
-
-    // 竖向板缝：纹理内 4 条，对应 1.2m 一块板
-    ctx.strokeStyle = 'rgba(60, 66, 70, 0.22)'
-    ctx.lineWidth = 2
-    for (let i = 0; i <= PANELS_PER_TEXTURE; i++) {
-      const x = (SIZE / PANELS_PER_TEXTURE) * i
-      ctx.beginPath()
-      ctx.moveTo(x, 0)
-      ctx.lineTo(x, SIZE)
-      ctx.stroke()
-    }
-  }
-
-  wallTexture = new THREE.CanvasTexture(canvas)
-  wallTexture.colorSpace = THREE.SRGBColorSpace
-  wallTexture.wrapS = THREE.RepeatWrapping
-  wallTexture.wrapT = THREE.RepeatWrapping
-  wallTexture.anisotropy = 8
-  return wallTexture
-}
-
 /**
  * 踢脚：深灰蓝。
  * 比参考的 0x4a5157 压深一档，但仍要比地面亮一点 —— 参考场景里墙脚是能从地坪里
@@ -233,20 +180,13 @@ const ceilingMaterial = new THREE.MeshStandardMaterial({
  * 参考演示是「贴图 #8e9295 × color 0x7c8386」，但那面墙顶上有 2.2 倍强度的灯箱环境，
  * 这里环境光弱得多，直接照抄会黑成一片，所以 color 提亮到 0xa9b0b3 做补偿。
  */
-function createPaintMaterial(length: number) {
-  const map = getWallTexture().clone()
-  map.needsUpdate = true
-  // 高度方向不重复：贴图纵向就是整面墙，只保留竖向分缝
-  map.repeat.set(length / WALL_TEXTURE_SPAN, 1)
 
-  return new THREE.MeshStandardMaterial({
-    map,
-    color: 0xa9b0b3,
-    roughness: 0.94,
-    metalness: 0.02,
-    envMapIntensity: 0.18,
-  })
-}
+const paintMat = new THREE.MeshStandardMaterial({
+  color: 0xa9b0b3,
+  roughness: 0.94,
+  metalness: 0.02,
+  envMapIntensity: 0.18,
+})
 
 /** 瓷砖面：repeat 必须按墙的实际尺寸算，否则砖会被拉成长方形 */
 /**
@@ -431,7 +371,6 @@ function buildWall(
   trim.name = 'wall-trim'
   trim.position.set(length / 2, TILE_TOP + TRIM_HEIGHT / 2, (0.012 - t) / 2)
 
-  const paintMat = createPaintMaterial(length)
   const paint = new THREE.Mesh(
     new THREE.BoxGeometry(length, paintHeight, t),
     paintMat,

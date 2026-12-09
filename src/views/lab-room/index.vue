@@ -37,43 +37,31 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
-// 指到具体文件，不走 Addons.js 桶文件（r168 那个 SkyMesh 会让 build 挂掉）
-import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { useThree } from '@/utils/3DUtils/useThree'
-import { ROOM, createWalls } from './labWalls'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { createWalls } from './labWalls'
+import {
+  FPS_POSE,
+  ORBIT_POSE,
+  quaternionLookingAt,
+  type CameraPose,
+} from './cameraPoses'
+import { useOrbitView } from './useOrbitView'
+import { useFpsView } from './useFpsView'
 
 type ViewMode = 'orbit' | 'fps'
 
-/** 眼高：按成年人站着 1.62m，看实验台刚好俯视一点 */
-const EYE_HEIGHT = 1.62
-/** 与墙面保持的距离，避免贴脸时看到墙板厚度和背面 */
-const WALL_MARGIN = 0.5
-const WALK_SPEED = 2
-const RUN_SPEED = 4.2
-/** 加减速的平滑系数，越大越"跟手"、越小越滑 */
-const ACCEL_LAMBDA = 12
 /** 视角切换的过渡时长（秒） */
 const TRANSITION = 0.7
-
-/** 俯瞰机位：站在房间右前方外侧斜看进去。房间 12×6.5，机位要拉到 11m 外才装得下 */
-const ORBIT_POSE = {
-  position: new THREE.Vector3(5.2, 2.9, 7.2),
-  target: new THREE.Vector3(0, 1.5, -3),
-  fov: 50,
-}
-/** 漫游机位：站在房间靠门口，面朝里墙 */
-const FPS_POSE = {
-  position: new THREE.Vector3(0, EYE_HEIGHT, -1.4),
-  target: new THREE.Vector3(0, EYE_HEIGHT, -ROOM.depth),
-  fov: 65,
-}
+/** 只在漫游模式下需要显示的封闭墙体 */
+const ENCLOSURE_NAMES = ['lab-wall-right', 'lab-wall-front', 'lab-ceiling']
 
 const container = ref<HTMLElement | null>(null)
 const mode = ref<ViewMode>('orbit')
-/** 指针锁定状态：只用来控制提示层显隐 */
-const locked = ref(false)
+
+const orbitView = useOrbitView(ORBIT_POSE)
+const fpsView = useFpsView(FPS_POSE)
+const locked = fpsView.locked
 
 const { onReady, onBeforeRender } = useThree(container, {
   bgColor: 0x15171c,
@@ -83,35 +71,15 @@ const { onReady, onBeforeRender } = useThree(container, {
     z: ORBIT_POSE.position.z,
   },
   fov: ORBIT_POSE.fov,
-  // 必须自己建 OrbitControls：useThree 的循环每帧都调 controls.update()，
-  // 而 OrbitControls.update() 不看 enabled，末尾还会 lookAt(target)，
-  // 会把 PointerLockControls 刚转好的朝向每帧掰回去 → 漫游时镜头抖
+  // 俯瞰控制器自己建，理由见 useOrbitView 顶部注释
   controls: false,
 })
 
-const keys = {
-  forward: false,
-  backward: false,
-  left: false,
-  right: false,
-  run: false,
-}
-
-// 每帧复用的临时向量，避免在渲染循环里 new
-const velocity = new THREE.Vector3()
-const forwardDir = new THREE.Vector3()
-const rightDir = new THREE.Vector3()
-const wishDir = new THREE.Vector3()
-const UP = new THREE.Vector3(0, 1, 0)
-
 let sceneCamera: THREE.PerspectiveCamera | null = null
-let orbitControls: OrbitControls | null = null
-let fpsControls: PointerLockControls | null = null
 let canvasEl: HTMLCanvasElement | null = null
-/** 只在漫游时需要显示的封闭墙体 */
 let enclosureObjects: THREE.Object3D[] = []
 
-/** 视角切换的补间；不为 null 时独占相机，其它控制都让位 */
+/** 视角切换的补间；不为 null 时独占相机，两个控制器都让位 */
 let tween: {
   fromPosition: THREE.Vector3
   toPosition: THREE.Vector3
@@ -127,15 +95,7 @@ function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 }
 
-/** 把"站在某处看向某点"换算成四元数，补间用 */
-function quaternionLookingAt(position: THREE.Vector3, target: THREE.Vector3) {
-  const probe = new THREE.Object3D()
-  probe.position.copy(position)
-  probe.lookAt(target)
-  return probe.quaternion.clone()
-}
-
-function startTransition(pose: typeof ORBIT_POSE, onDone?: () => void) {
+function startTransition(pose: CameraPose, onDone?: () => void) {
   if (!sceneCamera) return
   tween = {
     fromPosition: sceneCamera.position.clone(),
@@ -159,102 +119,31 @@ function setMode(next: ViewMode) {
   mode.value = next
 
   if (next === 'orbit') {
-    // 锁定时鼠标被吞掉，先解锁再切
-    fpsControls?.unlock()
-    resetKeys()
-    if (orbitControls) orbitControls.enabled = false
+    // 锁定时鼠标被浏览器吞掉，先解锁再切
+    fpsView.setActive(false)
+    orbitView.setActive(false)
     setEnclosureVisible(false)
-    startTransition(ORBIT_POSE, () => {
-      if (!orbitControls) return
-      orbitControls.target.copy(ORBIT_POSE.target)
-      orbitControls.enabled = true
-      orbitControls.update()
-    })
+    startTransition(ORBIT_POSE, () => orbitView.setActive(true))
   } else {
-    if (orbitControls) orbitControls.enabled = false
+    orbitView.setActive(false)
+    // 打开漫游后才响应 canvas 点击；不自动锁定，浏览器要求由用户手势触发
+    fpsView.setActive(true)
     setEnclosureVisible(true)
-    // 漫游不自动锁定指针，等用户点一下 canvas —— 浏览器要求用户手势
     startTransition(FPS_POSE)
   }
 }
 
-function onKeyDown(event: KeyboardEvent) {
-  // V 键在两种模式下都生效：锁定时点不到按钮，只能靠键盘切回来
+/** V 键在两种模式下都生效：锁定时点不到按钮，只能靠键盘切回来 */
+function onModeKey(event: KeyboardEvent) {
   if (event.code === 'KeyV') {
     setMode(mode.value === 'fps' ? 'orbit' : 'fps')
-    return
   }
-  if (!fpsControls?.isLocked) return
-  switch (event.code) {
-    case 'KeyW':
-      keys.forward = true
-      break
-    case 'KeyS':
-      keys.backward = true
-      break
-    case 'KeyA':
-      keys.left = true
-      break
-    case 'KeyD':
-      keys.right = true
-      break
-    case 'ShiftLeft':
-    case 'ShiftRight':
-      keys.run = true
-      break
-  }
-}
-
-function onKeyUp(event: KeyboardEvent) {
-  switch (event.code) {
-    case 'KeyW':
-      keys.forward = false
-      break
-    case 'KeyS':
-      keys.backward = false
-      break
-    case 'KeyA':
-      keys.left = false
-      break
-    case 'KeyD':
-      keys.right = false
-      break
-    case 'ShiftLeft':
-    case 'ShiftRight':
-      keys.run = false
-      break
-  }
-}
-
-/** 所有按键复位：解锁后如果还按着 W，再进来会自己往前走 */
-function resetKeys() {
-  keys.forward = false
-  keys.backward = false
-  keys.left = false
-  keys.right = false
-  keys.run = false
-  velocity.set(0, 0, 0)
-}
-
-function onCanvasClick() {
-  if (mode.value === 'fps') fpsControls?.lock()
-}
-
-/** 把人关在房间里：只在水平面上夹紧，y 由眼高固定 */
-function clampInsideRoom(position: THREE.Vector3) {
-  const halfWidth = ROOM.width / 2 - WALL_MARGIN
-  position.x = THREE.MathUtils.clamp(position.x, -halfWidth, halfWidth)
-  // 房间在 z ∈ [-depth, 0]，两头都留出 margin
-  position.z = THREE.MathUtils.clamp(
-    position.z,
-    -ROOM.depth + WALL_MARGIN,
-    -WALL_MARGIN,
-  )
 }
 
 onReady(async ({ scene, camera, renderer }) => {
   // 本页固定用透视相机（useThree 的默认值），正交相机不支持这里的 fov 过渡
-  sceneCamera = camera instanceof THREE.PerspectiveCamera ? camera : null
+  if (!(camera instanceof THREE.PerspectiveCamera)) return
+  sceneCamera = camera
 
   // 实验室是顶部荧光灯均匀照明：环境贴图 + 半球光打底，
   // 方向光只留一点用来区分三面墙的朝向，不要摄影棚那种硬阴影
@@ -287,40 +176,22 @@ onReady(async ({ scene, camera, renderer }) => {
   })
   scene.add(room)
 
-  enclosureObjects = ['lab-wall-right', 'lab-wall-front', 'lab-ceiling']
-    .map((name) => room.getObjectByName(name))
-    .filter((object): object is THREE.Object3D => Boolean(object))
+  enclosureObjects = ENCLOSURE_NAMES.map((name) =>
+    room.getObjectByName(name),
+  ).filter((object): object is THREE.Object3D => Boolean(object))
   setEnclosureVisible(mode.value === 'fps')
 
   canvasEl = renderer.domElement
-
-  // 俯瞰控制器自己建：只有 orbit 模式才调它的 update()（见 onBeforeRender）
-  orbitControls = new OrbitControls(camera, canvasEl)
-  orbitControls.enableDamping = true
-  orbitControls.target.copy(ORBIT_POSE.target)
-  orbitControls.update()
-
-  fpsControls = new PointerLockControls(camera, canvasEl)
-  fpsControls.pointerSpeed = 0.9
-  fpsControls.addEventListener('lock', () => {
-    locked.value = true
-  })
-  fpsControls.addEventListener('unlock', () => {
-    locked.value = false
-    resetKeys()
-  })
-
-  canvasEl.addEventListener('click', onCanvasClick)
-  window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('keyup', onKeyUp)
+  orbitView.attach(camera, canvasEl)
+  fpsView.attach(camera, canvasEl)
+  window.addEventListener('keydown', onModeKey)
 })
 
 onBeforeRender(({ delta }) => {
-  // 全程用收窄过的 sceneCamera，ctx 里的 camera 是透视/正交联合类型
   const camera = sceneCamera
   if (!camera) return
 
-  // 补间期间独占相机：两个控制器都别插手
+  // 补间期间独占相机：两个控制器都别插手，否则会和补间抢位置
   if (tween) {
     tween.elapsed += delta
     const raw = Math.min(1, tween.elapsed / TRANSITION)
@@ -347,49 +218,17 @@ onBeforeRender(({ delta }) => {
   }
 
   if (mode.value === 'orbit') {
-    // 阻尼需要每帧 update 才会平滑停下。
-    // ⚠️ fps 模式下绝对不能调：update() 末尾会 lookAt(target)，把转头结果每帧掰回去
-    orbitControls?.update()
+    orbitView.update()
     return
   }
 
-  if (!fpsControls?.isLocked) return
-
-  // 只用水平分量：抬头看天花板时不该走得比平视快
-  camera.getWorldDirection(forwardDir)
-  forwardDir.y = 0
-  // 完全垂直时会退化成零向量，normalize 会得到 NaN
-  if (forwardDir.lengthSq() < 1e-6) forwardDir.set(0, 0, -1)
-  forwardDir.normalize()
-  rightDir.crossVectors(forwardDir, UP).normalize()
-
-  wishDir.set(0, 0, 0)
-  if (keys.forward) wishDir.add(forwardDir)
-  if (keys.backward) wishDir.sub(forwardDir)
-  if (keys.right) wishDir.add(rightDir)
-  if (keys.left) wishDir.sub(rightDir)
-  if (wishDir.lengthSq() > 0) wishDir.normalize()
-
-  const speed = keys.run ? RUN_SPEED : WALK_SPEED
-  // 指数平滑：1 - e^(-λΔt) 与帧率无关，直接 lerp(0.1) 在高刷屏上会跑得更快
-  const smoothing = 1 - Math.exp(-ACCEL_LAMBDA * delta)
-  velocity.lerp(wishDir.multiplyScalar(speed), smoothing)
-
-  camera.position.addScaledVector(velocity, delta)
-  clampInsideRoom(camera.position)
-  // 走路不做上下起伏，视线恒定在眼高
-  camera.position.y = EYE_HEIGHT
+  fpsView.update(camera, delta)
 })
 
 onBeforeUnmount(() => {
-  canvasEl?.removeEventListener('click', onCanvasClick)
-  window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('keyup', onKeyUp)
-  fpsControls?.disconnect()
-  fpsControls?.unlock()
-  orbitControls?.dispose()
-  fpsControls = null
-  orbitControls = null
+  window.removeEventListener('keydown', onModeKey)
+  orbitView.dispose()
+  fpsView.dispose()
   sceneCamera = null
   canvasEl = null
   enclosureObjects = []
