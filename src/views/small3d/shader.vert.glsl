@@ -1,8 +1,10 @@
-// 顶点着色器
-varying vec2 vUv; // 传递给片元着色器的变量
+  uniform mat4 projectionMatrix;
+  uniform mat4 viewMatrix;
+  uniform mat4 modelMatrix;
 
-void main() {
-  vUv = uv; // 获取纹理坐标
-  // projectionMatrix, modelViewMatrix, position 都是 Three.js 自动传入的内置变量
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
+  attribute vec3 position;
+
+  void main()
+  {
+    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+  }

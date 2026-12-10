@@ -15,6 +15,8 @@ import {
 import { GUI } from 'lil-gui'
 import * as THREE from 'three'
 import { CSG } from 'three-csg-ts'
+import vert from './shader.vert.glsl'
+import frag from './shader.frag.glsl'
 
 type CSGOperationType = 'subtract' | 'union' | 'intersect'
 interface CSGParams {
@@ -118,6 +120,18 @@ onBeforeUnmount(() => {
   gui.destroy()
 })
 
+function buildPlane() {
+  const myplane = new THREE.PlaneGeometry(2, 2, 32, 32)
+  // const mat = new THREE.MeshBasicMaterial()
+  const mat = new THREE.RawShaderMaterial({
+    vertexShader: vert,
+    fragmentShader: frag
+  })
+  const mesh = new THREE.Mesh(myplane, mat)
+  mesh.position.set(-5, 2, 0)
+  return mesh
+}
+
 onReady(({ scene }) => {
   sceneRef = scene
 
@@ -125,6 +139,7 @@ onReady(({ scene }) => {
   scene.add(directionalLight)
   scene.add(highlightCube)
 
+  scene.add(buildPlane())
   rebuildCSG()
 })
 
