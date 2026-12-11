@@ -28,10 +28,17 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Periodict', nav: true },
   },
   {
+    // 历史路径，内容是 CSG 布尔运算场景；自定义着色器已拆到 /shader
     path: '/small3d',
     name: 'small3d',
     component: () => import('@/views/small3d/index.vue'),
-    meta: { title: 'Small 3D', nav: true, hideNav: true },
+    meta: { title: 'CSG', nav: true, hideNav: true },
+  },
+  {
+    path: '/shader',
+    name: 'shader',
+    component: () => import('@/views/shader/index.vue'),
+    meta: { title: 'Shader', nav: true, hideNav: true },
   },
   {
     path: '/car',
