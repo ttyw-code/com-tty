@@ -49,7 +49,7 @@ let sceneRef: THREE.Scene | null = null
 const { onReady, onBeforeRender } = useThree(container, {
   bgColor: 0x20232a,
   showAxes: true,
-  cameraPosition: { x: 5, y: 5, z: 5 },
+  cameraPosition: { x: 0, y: 0, z: 5 },
 })
 
 const highlightCube = new THREE.Mesh(
@@ -120,17 +120,64 @@ onBeforeUnmount(() => {
   gui.destroy()
 })
 
+const mat = new THREE.RawShaderMaterial({
+  vertexShader: vert,
+  fragmentShader: frag,
+  side: THREE.DoubleSide,
+  // wireframe:true
+  transparent: true,
+  uniforms: {
+    uColor: { value: new THREE.Color('purple') },
+    uTime: { value: 0 },
+    uFrequency: { value: new THREE.Vector2(10, 5) },
+    uTexture: {
+      value: new THREE.TextureLoader().load(
+        `${import.meta.env.BASE_URL}textures/chelsea-crest-1024.png`,
+      ),
+    },
+  },
+})
+
+gui
+  .add(mat.uniforms.uFrequency.value, 'x')
+  .min(0)
+  .max(20)
+  .step(0.01)
+  .name('频率X')
+gui
+  .add(mat.uniforms.uFrequency.value, 'y')
+  .min(0)
+  .max(20)
+  .step(0.01)
+  .name('频率Y')
+
 function buildPlane() {
   const myplane = new THREE.PlaneGeometry(2, 2, 32, 32)
+
+  console.log()
+  const count = myplane.attributes.position.count
+  const randoms = new Float32Array(count)
+
+  for (let i = 0; i < count; i++) {
+    randoms[i] = Math.random()
+  }
+  myplane.setAttribute('aRandom', new THREE.BufferAttribute(randoms, 1))
   // const mat = new THREE.MeshBasicMaterial()
-  const mat = new THREE.RawShaderMaterial({
-    vertexShader: vert,
-    fragmentShader: frag
-  })
+
   const mesh = new THREE.Mesh(myplane, mat)
-  mesh.position.set(-5, 2, 0)
+  mesh.position.set(-1, 2.5, 0)
+  // mesh.rotation.x = -Math.PI * 0.25
   return mesh
 }
+const clock = new THREE.Clock()
+
+function tick() {
+  const elapsedTime = clock.getElapsedTime()
+  mat.uniforms.uTime.value = elapsedTime
+
+  requestAnimationFrame(tick)
+}
+tick()
 
 onReady(({ scene }) => {
   sceneRef = scene
@@ -144,8 +191,8 @@ onReady(({ scene }) => {
 })
 
 onBeforeRender(() => {
-  csgMesh?.applyMatrix4(rotateMatrix)
-  highlightCube.applyMatrix4(rotateMatrix)
+  // csgMesh?.applyMatrix4(rotateMatrix)
+  // highlightCube.applyMatrix4(rotateMatrix)
 })
 </script>
 
