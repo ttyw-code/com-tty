@@ -118,7 +118,7 @@ export async function createEarth(options: EarthOptions): Promise<Earth> {
     sun,
     baseUrl = DEFAULT_BASE_URL,
     anisotropy = 1,
-    radius = 1,
+    radius = 2,
     normalScale = 0.6,
     nightIntensity = 1.6,
     cloudSpeed = 0.01,

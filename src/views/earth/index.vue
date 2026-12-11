@@ -3,9 +3,9 @@
 </template>
 
 <script setup lang="ts">
-import { useBottomGrid } from '@/utils/3DUtils'
 import { useThree } from '@/utils/3DUtils/useThree'
 import { createEarth } from './earth'
+import { createStars } from './stars'
 import * as THREE from 'three'
 
 const container = ref<HTMLElement | null>(null)
@@ -23,13 +23,13 @@ onReady(async ({ scene, renderer, controls }) => {
   const sun = new THREE.DirectionalLight(0xffffff, 3)
   sun.position.set(5, 2, 3)
   scene.add(sun)
+  const stars = await createStars()
 
   const earth = await createEarth({
     sun,
     // 不开各向异性，球体边缘的贴图会糊成一片
     anisotropy: renderer.capabilities.getMaxAnisotropy(),
   })
-  earth.group.position.set(0, 2, 0)
 
   const timer = new THREE.Clock()
   function tick() {
@@ -39,10 +39,7 @@ onReady(async ({ scene, renderer, controls }) => {
   }
 
   tick()
-  scene.add(earth.group)
-
-  useBottomGrid(scene)
-
+  scene.add(earth.group, stars.group)
   // 视线对准球心
   if (controls) {
     controls.target.set(0, 2, 0)
@@ -50,7 +47,10 @@ onReady(async ({ scene, renderer, controls }) => {
   }
 
   // 云层自转 + 同步太阳方向，夜景遮罩依赖它
-  onBeforeRender(({ delta, camera }) => earth.update(delta, camera))
+  onBeforeRender(({ delta, camera }) => {
+    earth.update(delta, camera)
+    // stars.update(delta)
+  })
 })
 </script>
 
