@@ -15,6 +15,9 @@ dist-ssr
 # WorkBuddy 本地会话数据（AI 记忆 / 临时产物），不入库
 .workbuddy/
 
+# 第三方 skill 包（2.7MB / 200+ 文件），本地安装即可，不入库
+.agents/
+
 # Lock files (using pnpm)
 package-lock.json
 yarn.lock
