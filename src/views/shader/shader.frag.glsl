@@ -35,13 +35,78 @@ void main() {
   // float czValue = X + Y;
 
 //exp6:
-  float X = mod(clvUv.x * 10.0, 1.0);
-  X = step(0.8, X);
+  // float X = mod(clvUv.x * 10.0, 1.0);
+  // X = step(0.2, X);
 
-  float Y = mod(clvUv.y * 10.0, 1.0);
-  Y = step(0.8, Y);
+  // float Y = mod(clvUv.y * 10.0, 1.0);
+  // Y = step(0.8, Y);
 
-  float czValue = X * Y;
+  // float czValue = X * Y;
+
+  //exp7:
+  // float X = mod(clvUv.x * 10.0, 1.0);
+  // X = step(0.4, X);
+
+  // float Y = mod(clvUv.y * 10.0, 1.0);
+  // Y = step(0.8, Y);
+
+  // float X1 = mod(clvUv.x * 10.0, 1.0);
+  // X1 = step(0.8, X1);
+
+  // float Y1 = mod(clvUv.y * 10.0, 1.0);
+  // Y1 = step(0.4, Y1);
+  // float czValue = X * Y + X1 * Y1;
+
+  //exp8:
+  // float X = mod(clvUv.x * 10.0, 1.0);
+  // X = step(0.4, X);
+
+  // float Y = mod(clvUv.y * 10.0 , 1.0);
+  // Y = step(0.8, Y);
+
+  // float X1 = mod(clvUv.x * 10.0 , 1.0);
+  // X1 = step(0.8, X1);
+
+  // float Y1 = mod(clvUv.y * 10.0 , 1.0);
+  // Y1 = step(0.4, Y1);
+  // float czValue = X * Y + X1 * Y1;
+
+  //exp9:
+  // float X = mod(clvUv.x * 10.0, 1.0);
+  // X = step(0.4, X);
+
+  // float Y = mod(clvUv.y * 10.0 + 0.2, 1.0);
+  // Y = step(0.8, Y);
+
+  // float X1 = mod(clvUv.x * 10.0 + 0.2, 1.0);
+  // X1 = step(0.8, X1);
+
+  // float Y1 = mod(clvUv.y * 10.0, 1.0);
+  // Y1 = step(0.4, Y1);
+  // float czValue = X * Y + X1 * Y1;
+
+  //exp10:
+  // float czValue = min(abs(clvUv.x - 0.5) , abs(clvUv.y - 0.5));
+
+  //exp11:
+  // float czValue = abs(clvUv.x - 0.5) + abs(clvUv.y - 0.5);
+
+  //exp12:
+  // float czValue = abs(clvUv.x - 0.5) * abs(clvUv.y - 0.5);
+
+  //exp13:
+  // float czValue = abs(clvUv.x - 0.5) - abs(clvUv.y - 0.5);
+
+  //exp14:
+  // float czValue = abs(clvUv.x - 0.5) / abs(clvUv.y - 0.5);
+
+  //exp15:
+  // float czValue = max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5));
+
+  //exp16:
+  float czValue = step(0.2,max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5)));
+
+   
 
   gl_FragColor = vec4(czValue, czValue, czValue, 1.0);
 
