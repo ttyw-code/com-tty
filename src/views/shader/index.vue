@@ -1,14 +1,14 @@
 <template>
   <section class="shader-scene">
     <div ref="container" class="shader-scene__canvas"></div>
-    <p class="shader-scene__hint">拖拽旋转 · 滚轮缩放 · 右上角面板调频率</p>
+    <!-- <p class="shader-scene__hint">拖拽旋转 · 滚轮缩放 · 右上角面板调频率</p> -->
   </section>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import * as THREE from 'three'
-import { GUI } from 'lil-gui'
+// import { GUI } from 'lil-gui'
 import { useThree } from '@/utils/3DUtils/useThree'
 import vert from './shader.vert.glsl'
 import frag from './shader.frag.glsl'
@@ -35,34 +35,34 @@ const material = new THREE.RawShaderMaterial({
   transparent: true,
   uniforms: {
     // 片元里暂时没用，留着方便试色
-    uColor: { value: new THREE.Color('purple') },
+    uColor: { value: new THREE.Color('#fff') },
     uTime: { value: 0 },
-    uFrequency: { value: new THREE.Vector2(10, 5) },
-    uTexture: {
-      value: new THREE.TextureLoader().load(
-        `${import.meta.env.BASE_URL}textures/chelsea-crest-1024.png`,
-      ),
-    },
+    // uFrequency: { value: new THREE.Vector2(10, 5) },
+    // uTexture: {
+    //   value: new THREE.TextureLoader().load(
+    //     `${import.meta.env.BASE_URL}textures/chelsea-crest-1024.png`,
+    //   ),
+    // },
   },
 })
 
-const gui = new GUI({ title: '波浪' })
-gui
-  .add(material.uniforms.uFrequency.value, 'x')
-  .min(0)
-  .max(20)
-  .step(0.01)
-  .name('频率X')
-gui
-  .add(material.uniforms.uFrequency.value, 'y')
-  .min(0)
-  .max(20)
-  .step(0.01)
-  .name('频率Y')
+// const gui = new GUI({ title: '波浪' })
+// gui
+//   .add(material.uniforms.uFrequency.value, 'x')
+//   .min(0)
+//   .max(20)
+//   .step(0.01)
+//   .name('频率X')
+// gui
+//   .add(material.uniforms.uFrequency.value, 'y')
+//   .min(0)
+//   .max(20)
+//   .step(0.01)
+//   .name('频率Y')
 
 const { onReady, onBeforeRender } = useThree(container, {
-  bgColor: 0x20232a,
-  cameraPosition: { x: 0, y: 0.75, z: 2.8 },
+  bgColor: 0x000000,
+  cameraPosition: { x: 0, y: 0.25, z: 3 },
   fov: 55,
 })
 
@@ -95,7 +95,7 @@ onBeforeRender(({ elapsed }) => {
 })
 
 onBeforeUnmount(() => {
-  gui.destroy()
+  // gui.destroy()
 })
 </script>
 

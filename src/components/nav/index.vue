@@ -3,21 +3,13 @@
     <header class="site-header" :class="{ 'is-scrolled': scrolled }">
       <nav ref="navEl" class="site-header__nav">
         <!-- 站点图标：public/favicon.svg，走 BASE_URL 适配 GitHub Pages 子路径 -->
-        <RouterLink
-          class="site-header__brand"
-          :to="{ name: 'home' }"
-          aria-label="首页"
-        >
+        <RouterLink class="site-header__brand" :to="{ name: 'home' }" aria-label="首页">
           <img :src="faviconUrl" alt="" width="24" height="24" />
         </RouterLink>
 
         <!-- 展开态：全部路由 -->
         <template v-if="!collapsed">
-          <RouterLink
-            v-for="item in navItems"
-            :key="item.name"
-            :to="{ name: item.name }"
-          >
+          <RouterLink v-for="item in navItems" :key="item.name" :to="{ name: item.name }">
             {{ item.label }}
           </RouterLink>
         </template>
@@ -29,22 +21,12 @@
 
         <div ref="actionsEl" class="site-header__actions">
           <!-- 折叠时才出现的下拉入口 -->
-          <button
-            v-if="collapsed"
-            class="menu-toggle"
-            :aria-expanded="menuOpen"
-            aria-label="打开导航菜单"
-            @click="menuOpen = !menuOpen"
-          >
+          <button v-if="collapsed" class="menu-toggle" :aria-expanded="menuOpen" aria-label="打开导航菜单"
+            @click="menuOpen = !menuOpen">
             <svg-icon name="menu" width="16px" height="16px" />
           </button>
 
-          <button
-            class="theme-toggle"
-            @click="onToggle"
-            :aria-label="ariaLabel"
-            title="切换主题"
-          >
+          <button class="theme-toggle" @click="onToggle" :aria-label="ariaLabel" title="切换主题">
             <svg-icon :name="current" width="16px" height="16px" />
           </button>
           <button class="back" aria-label="返回主页" @click="backHome">
@@ -53,12 +35,8 @@
 
           <!-- 下拉菜单：绝对定位，不参与上面的宽度测量 -->
           <div v-if="collapsed && menuOpen" class="nav-dropdown">
-            <RouterLink
-              v-for="item in dropdownItems"
-              :key="item.name"
-              :to="{ name: item.name }"
-              @click="menuOpen = false"
-            >
+            <RouterLink v-for="item in dropdownItems" :key="item.name" :to="{ name: item.name }"
+              @click="menuOpen = false">
               {{ item.label }}
             </RouterLink>
           </div>
@@ -66,11 +44,7 @@
 
         <!-- 隐藏测量行：始终渲染全部链接，用来算"全展开需要多宽" -->
         <div ref="measureRow" class="nav-measure" aria-hidden="true">
-          <RouterLink
-            v-for="item in navItems"
-            :key="item.name"
-            :to="{ name: item.name }"
-          >
+          <RouterLink v-for="item in navItems" :key="item.name" :to="{ name: item.name }">
             {{ item.label }}
           </RouterLink>
         </div>
@@ -267,6 +241,7 @@ onBeforeUnmount(() => {
     --nav-border: var(--border);
     --nav-blur: 14px;
     --nav-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.35);
+
   }
 
   a {
@@ -289,7 +264,6 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: var(--nav-max-width);
   height: var(--nav-height);
-  padding: 0 clamp(10px, 3vw, 20px);
   color: var(--muted);
   background: var(--nav-bg);
   border: 1px solid var(--nav-border);
@@ -297,6 +271,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--nav-shadow);
   backdrop-filter: blur(var(--nav-blur));
   transition: 600ms var(--nav-ease);
+  padding: 0 clamp(10px, 3vw, 20px);
 }
 
 .site-header__brand {
@@ -341,7 +316,7 @@ onBeforeUnmount(() => {
 
   &:hover {
     scale: 1.1;
-    background-color: #ffffff1f;
+    background-color: var(--surface-2);
   }
 }
 
@@ -373,6 +348,7 @@ onBeforeUnmount(() => {
 
 // 偏好减少动态效果时直接切状态，不做位移/圆角/模糊的过渡
 @media (prefers-reduced-motion: reduce) {
+
   .site-header,
   .site-header__nav {
     transition: none;

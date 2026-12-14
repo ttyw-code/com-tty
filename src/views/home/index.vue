@@ -88,7 +88,7 @@ function calcScrollerProgress() {
     flex-direction: column;
     justify-content: flex-start; // 顶部
     align-items: flex-start; // 左侧
-    padding: clamp(24px, 4vh, 48px) clamp(16px, 8vw, 120px);
+    padding: clamp(5px, 1vh, 48px) clamp(16px, 1vw, 120px);
     box-sizing: border-box;
   }
 }

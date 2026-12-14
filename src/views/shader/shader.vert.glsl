@@ -17,11 +17,11 @@
   {
 
     vec4 pPosition = modelMatrix * vec4(position, 1.0);
-    float elevation = sin(pPosition.x * uFrequency.x - uTime) * 0.2 + sin(pPosition.y * uFrequency.y - uTime) * 0.1;
-    pPosition.z += elevation;
+    // float elevation = sin(pPosition.x * uFrequency.x - uTime) * 0.2 + sin(pPosition.y * uFrequency.y - uTime) * 0.1;
+    // pPosition.z += elevation;
     gl_Position = projectionMatrix * viewMatrix * pPosition;
 
     vRandom = aRandom;
     vUv = uv;
-    vElevation = elevation;
+    // vElevation = elevation;
   }
