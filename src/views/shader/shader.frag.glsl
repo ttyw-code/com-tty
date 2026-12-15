@@ -223,12 +223,12 @@ void main() {
   // float cc = 1.0 - step(0.01, abs(distance(clvUv, vec2(0.5, 0.5)) - radius));
 
   //exp27:
-  float cc = 1.0 - step(0.1, sin(abs(cnoise(clvUv * 100.0))));
+  float cc = 1.0 - step(0.1, sin(abs(cnoise(clvUv * 35.0))));
 
-  // vec3 black = vec3(0.0);
-  // vec3 uvcolor = vec3(clvUv, 1.0);
-  // cc = smoothstep(0.0, 1.0, cc);
-  // vec3 finalColor = mix(black, uvcolor, cc);
-  gl_FragColor = vec4(vec3(cc), 1.0);
+  vec3 black = vec3(.6, 0.0, 0.0);
+  vec3 uvcolor = vec3(clvUv, 1.0);
+  cc = smoothstep(0.0, 1.0, cc);
+  vec3 finalColor = mix(black, uvcolor, cc);
+  gl_FragColor = vec4(finalColor, 1.0);
 
 }
