@@ -28,6 +28,9 @@ const container = ref<HTMLElement | null>(null)
 /** 平面边长（米） */
 const PLANE_SIZE = 2
 
+let rendererRef: THREE.WebGLRenderer
+
+const resolution = new THREE.Vector2(window.innerWidth, window.innerHeight)
 const material = new THREE.RawShaderMaterial({
   vertexShader: vert,
   fragmentShader: frag,
@@ -37,6 +40,9 @@ const material = new THREE.RawShaderMaterial({
     // 片元里暂时没用，留着方便试色
     uColor: { value: new THREE.Color('#fff') },
     uTime: { value: 0 },
+    uResolution: {
+      value: resolution,
+    },
     // uFrequency: { value: new THREE.Vector2(10, 5) },
     // uTexture: {
     //   value: new THREE.TextureLoader().load(
@@ -64,9 +70,17 @@ const { onReady, onBeforeRender } = useThree(container, {
   bgColor: 0x000000,
   cameraPosition: { x: 0, y: 0.25, z: 3 },
   fov: 55,
+  onResize: () => {
+    rendererRef.getDrawingBufferSize(resolution)
+    console.log('resolution', resolution.x, resolution.y)
+  },
 })
 
-onReady(({ scene, camera, controls }) => {
+onReady(({ scene, camera, controls, renderer }) => {
+  rendererRef = renderer
+  renderer.getDrawingBufferSize(resolution)
+  const { width, height } = resolution
+  console.log('resolution', width, height)
   const geometry = new THREE.PlaneGeometry(PLANE_SIZE, PLANE_SIZE, 32, 32)
 
   // 每个顶点塞一个随机数：片元里暂时没用，留作随机扰动实验的入口

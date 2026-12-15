@@ -6,6 +6,12 @@ uniform sampler2D uTexture;
 varying float vRandom;
 varying vec2 vUv;
 varying float vElevation;
+varying float vTime;
+varying vec2 vResolution;
+
+float random(vec2 st) {
+  return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+}
 
 void main() {
   vec2 clvUv = clamp(vUv, 0.0, 1.0);
@@ -104,10 +110,31 @@ void main() {
   // float czValue = max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5));
 
   //exp16:
-  float czValue = step(0.2,max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5)));
+  // float czValue = step(0.2,max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5)));
 
-   
+  //exp17:
+  //   float squere1 = step(0.2,max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5)));
+  //   float squere2 = 1.0 - step(0.3,max(abs(clvUv.x - 0.5), abs(clvUv.y - 0.5)));
 
-  gl_FragColor = vec4(czValue, czValue, czValue, 1.0);
+  // float czValue = squere1 * squere2;
+
+  //exp18:
+  // float X = floor(clvUv.x * 10.0) / 10.0;
+  // float Y = floor(clvUv.y * 10.0) / 10.0;
+  // float cc = X * Y;
+
+  //exp19:
+  // float cc = random(clvUv + vTime * 0.1);
+
+  //exp20:
+  // float X = floor(clvUv.x * 10.0) / 10.0;
+  // float Y = floor(clvUv.y * 10.0) / 10.0;
+  // float cc = random(vec2(X, Y));
+
+  //exp21:
+  float cc = length(clvUv - 0.5);
+
+
+  gl_FragColor = vec4(cc, cc, cc, 1.0);
 
 }

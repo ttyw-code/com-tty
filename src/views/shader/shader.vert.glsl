@@ -3,6 +3,7 @@
   uniform mat4 modelMatrix;
   uniform float uTime;
   uniform vec2 uFrequency;
+  uniform vec2 uResolution;
 
   attribute vec3 position;
   attribute float aRandom;
@@ -12,6 +13,8 @@
   varying float vRandom;
   varying vec2 vUv;
   varying float vElevation;
+  varying float vTime;
+  varying vec2 vResolution;
 
   void main()
   {
@@ -23,5 +26,7 @@
 
     vRandom = aRandom;
     vUv = uv;
+    vTime = uTime;
     // vElevation = elevation;
+    vResolution = uResolution;
   }

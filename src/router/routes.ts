@@ -41,6 +41,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Shader', nav: true, hideNav: true },
   },
   {
+    path: '/shader-quad',
+    name: 'shader-quad',
+    component: () => import('@/views/shader-quad/index.vue'),
+    meta: { title: 'Quad', nav: true, hideNav: true },
+  },
+  {
     path: '/car',
     name: 'car',
     component: () => import('@/views/car/index.vue'),
