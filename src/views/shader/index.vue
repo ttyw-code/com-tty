@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import * as THREE from 'three'
-// import { GUI } from 'lil-gui'
+import { GUI } from 'lil-gui'
 import { useThree } from '@/utils/3DUtils/useThree'
 import vert from './shader.vert.glsl'
 import frag from './shader.frag.glsl'
@@ -28,6 +28,11 @@ const container = ref<HTMLElement | null>(null)
 /** 平面边长（米） */
 const PLANE_SIZE = 2
 
+const debugObj = {
+  surfaceColor: '#257098',
+  depthColor: '#6db6e3',
+}
+
 let rendererRef: THREE.WebGLRenderer
 
 const resolution = new THREE.Vector2(window.innerWidth, window.innerHeight)
@@ -35,7 +40,7 @@ const material = new THREE.RawShaderMaterial({
   vertexShader: vert,
   fragmentShader: frag,
   side: THREE.DoubleSide,
-  transparent: true,
+  // wireframe: true,
   uniforms: {
     // 片元里暂时没用，留着方便试色
     uColor: { value: new THREE.Color('#fff') },
@@ -43,7 +48,12 @@ const material = new THREE.RawShaderMaterial({
     uResolution: {
       value: resolution,
     },
-    // uFrequency: { value: new THREE.Vector2(10, 5) },
+    uFrequency: { value: new THREE.Vector2(4.0, 1.5) },
+    uElevation: { value: 0.1 },
+    uDepthColor: { value: new THREE.Color(debugObj.depthColor) },
+    uSurfaceColor: { value: new THREE.Color(debugObj.surfaceColor) },
+    uColorOffset: { value: 0.08 },
+    uColorMultiplier: { value: 5.0 },
     // uTexture: {
     //   value: new THREE.TextureLoader().load(
     //     `${import.meta.env.BASE_URL}textures/chelsea-crest-1024.png`,
@@ -52,27 +62,56 @@ const material = new THREE.RawShaderMaterial({
   },
 })
 
-// const gui = new GUI({ title: '波浪' })
-// gui
-//   .add(material.uniforms.uFrequency.value, 'x')
-//   .min(0)
-//   .max(20)
-//   .step(0.01)
-//   .name('频率X')
-// gui
-//   .add(material.uniforms.uFrequency.value, 'y')
-//   .min(0)
-//   .max(20)
-//   .step(0.01)
-//   .name('频率Y')
+const gui = new GUI({ title: 'debugger' })
+gui
+  .add(material.uniforms.uFrequency.value, 'x')
+  .min(0)
+  .max(20)
+  .step(0.01)
+  .name('频率X')
+gui
+  .add(material.uniforms.uFrequency.value, 'y')
+  .min(0)
+  .max(20)
+  .step(0.01)
+  .name('频率Y')
+gui
+  .add(material.uniforms.uElevation, 'value')
+  .min(0)
+  .max(1)
+  .step(0.001)
+  .name('顶点位移幅度')
+gui
+  .addColor(debugObj, 'depthColor')
+  .name('depthColor')
+  .onChange(() => {
+    material.uniforms.uDepthColor.value.set(debugObj.depthColor)
+  })
+gui
+  .addColor(debugObj, 'surfaceColor')
+  .name('surfaceColor')
+  .onChange(() => {
+    material.uniforms.uSurfaceColor.value.set(debugObj.surfaceColor)
+  })
+gui
+  .add(material.uniforms.uColorOffset, 'value')
+  .min(0)
+  .max(1)
+  .step(0.001)
+  .name('颜色偏移')
+gui
+  .add(material.uniforms.uColorMultiplier, 'value')
+  .min(1)
+  .max(10)
+  .step(0.1)
+  .name('颜色倍率')
 
 const { onReady, onBeforeRender } = useThree(container, {
   bgColor: 0x000000,
-  cameraPosition: { x: 0, y: 0.25, z: 3 },
+  cameraPosition: { x: 0, y: 0, z: 3 },
   fov: 55,
   onResize: () => {
     rendererRef.getDrawingBufferSize(resolution)
-    console.log('resolution', resolution.x, resolution.y)
   },
 })
 
@@ -81,7 +120,7 @@ onReady(({ scene, camera, controls, renderer }) => {
   renderer.getDrawingBufferSize(resolution)
   const { width, height } = resolution
   console.log('resolution', width, height)
-  const geometry = new THREE.PlaneGeometry(PLANE_SIZE, PLANE_SIZE, 32, 32)
+  const geometry = new THREE.PlaneGeometry(PLANE_SIZE, PLANE_SIZE, 128, 128)
 
   // 每个顶点塞一个随机数：片元里暂时没用，留作随机扰动实验的入口
   const count = geometry.attributes.position.count
@@ -109,7 +148,7 @@ onBeforeRender(({ elapsed }) => {
 })
 
 onBeforeUnmount(() => {
-  // gui.destroy()
+  gui.destroy()
 })
 </script>
 

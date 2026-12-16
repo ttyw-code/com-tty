@@ -2,6 +2,10 @@ precision mediump float;
 
 uniform vec3 uColor;
 uniform sampler2D uTexture;
+uniform vec3 uDepthColor;
+uniform vec3 uSurfaceColor;
+uniform float uColorMultiplier;
+uniform float uColorOffset;
 
 varying float vRandom;
 varying vec2 vUv;
@@ -141,17 +145,55 @@ void main() {
 
   // gl_FragColor = vec4(col, 1.0);
 
-  vec3 c;
-  float l, z = vTime;
-  for(int i = 0; i < 3; i++) {
-    vec2 uv, p = gl_FragCoord.xy / vResolution;
-    uv = p;
-    p -= .5;
-    p.x *= vResolution.x / vResolution.y;
-    z += .07;
-    l = length(p);
-    uv += p / l * (sin(z) + 1.) * abs(sin(l * 9. - z - z));
-    c[i] = .01 / length(mod(uv, 1.) - .5);
-  }
-  gl_FragColor = vec4(c / l, vTime);
+  //exp23:
+  // vec3 c;
+  // float l, z = vTime;
+  // for(int i = 0; i < 3; i++) {
+  //   vec2 uv, p = gl_FragCoord.xy / vResolution;
+  //   uv = p;
+  //   p -= .5;
+  //   p.x *= vResolution.x / vResolution.y;
+  //   z += .07;
+  //   l = length(p);
+  //   uv += p / l * (sin(z) + 1.) * abs(sin(l * 9. - z - z));
+  //   c[i] = .01 / length(mod(uv, 1.) - .5);
+  // }
+
+
+
+//exp24:
+    // 宽高比校正后的中心坐标：短边是 [-1, 1]
+  // vec2 p = (gl_FragCoord.xy * 2.0 - vResolution) / min(vResolution.x, vResolution.y);
+
+  // // 每 4 秒滴一滴：t 是"这一滴已经过去多久"
+  // float t = mod(vTime, 6.0);
+
+  // float r = length(p) * 0.8;            // 到落点的距离
+
+  // // ① 环：波峰位置 r = speed * t → 随时间向外走
+  // float speed = 0.2;              // 扩散速度（单位：短边的一半 / 秒）
+  // float freq = 50.0;             // 环的密度，越大越密
+  // float wave = sin((r - t * speed) * freq);
+
+  // // ② 波前：只有已经扩散到的范围内才有波纹
+  // float front = 1.0 - smoothstep(t * speed - 0.6, t * speed, r);
+
+  // // ③ 衰减：越远越弱 × 越久越弱
+  // float fade = exp(-r * 1.0) * exp(-t * 1.1);
+
+  // float h = wave * front * fade;
+
+  // // 上色
+  // vec3 deep = vec3(0.09, 0.1, 0.20);      // 深水底色
+  // vec3 crest = vec3(0.95, 0.95, 0.95);      // 波峰偏亮蓝
+  // vec3 col = deep + h * crest;
+  // col += smoothstep(0.35, 0.55, h) * vec3(0.6, 0.85, 1.0) * 0.35;  // 一点高光
+
+  // gl_FragColor = vec4(max(col, 0.0), 1.0);
+
+  // elevation 在 ±uElevation 之间，乘完可能略超出 [0,1]，clamp 防止 mix 外推
+  float mixNum = clamp((vElevation + uColorOffset) * uColorMultiplier, 0.0, 1.0);
+  vec3 cc = mix(uSurfaceColor, uDepthColor, mixNum);
+  gl_FragColor = vec4(cc, 1.0);
+
 }

@@ -2,6 +2,10 @@
 
 precision highp float;
 
+uniform vec3 uDepthColor;
+uniform vec3 uSurfaceColor;
+uniform float uColorMultiplier;
+uniform float uColorOffset;
 uniform vec3 uColor;
 uniform sampler2D uTexture;
 
@@ -75,6 +79,11 @@ float cnoise(vec2 P) {
   return 2.3 * mix(n_x.x, n_x.y, fade_xy.y);
 }
 // ---- Classic Perlin 2D END----
+
+
+
+
+
 
 void main() {
   vec2 clvUv = clamp(vUv, 0.0, 1.0);
@@ -223,12 +232,16 @@ void main() {
   // float cc = 1.0 - step(0.01, abs(distance(clvUv, vec2(0.5, 0.5)) - radius));
 
   //exp27:
-  float cc = 1.0 - step(0.1, sin(abs(cnoise(clvUv * 35.0))));
+  // float cc = 1.0 - step(0.1, sin(abs(cnoise(clvUv * 35.0))));
 
-  vec3 black = vec3(.6, 0.0, 0.0);
-  vec3 uvcolor = vec3(clvUv, 1.0);
-  cc = smoothstep(0.0, 1.0, cc);
-  vec3 finalColor = mix(black, uvcolor, cc);
-  gl_FragColor = vec4(finalColor, 1.0);
+  // vec3 black = vec3(.6, 0.0, 0.0);
+  // vec3 uvcolor = vec3(clvUv, 1.0);
+  // cc = smoothstep(0.0, 1.0, cc);
+  // vec3 finalColor = mix(black, uvcolor, cc); 
+
+  //exp28:
+  float mixNum = (vElevation + uColorOffset) * uColorMultiplier;
+  vec3 cc = mix(uSurfaceColor, uDepthColor, mixNum);
+  gl_FragColor = vec4(cc, 1.0);
 
 }

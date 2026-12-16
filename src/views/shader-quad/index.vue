@@ -22,6 +22,10 @@ const container = ref<HTMLElement | null>(null)
 
 const resolution = new THREE.Vector2(1, 1)
 let rendererRef: THREE.WebGLRenderer | null = null
+const debugObj = {
+  surfaceColor: '#257098',
+  depthColor: '#6db6e3',
+}
 
 const material = new THREE.RawShaderMaterial({
   vertexShader: vert,
@@ -33,6 +37,12 @@ const material = new THREE.RawShaderMaterial({
     uColor: { value: new THREE.Color('#ffffff') },
     uTime: { value: 0 },
     uResolution: { value: resolution },
+    uFrequency: { value: new THREE.Vector2(4.0, 1.5) },
+    uElevation: { value: 0.1 },
+    uDepthColor: { value: new THREE.Color(debugObj.depthColor) },
+    uSurfaceColor: { value: new THREE.Color(debugObj.surfaceColor) },
+    uColorOffset: { value: 0.08 },
+    uColorMultiplier: { value: 5.0 },
   },
 })
 
@@ -50,8 +60,9 @@ onReady(({ scene, renderer }) => {
   rendererRef = renderer
   renderer.getDrawingBufferSize(resolution)
 
-  // 2×2 的 quad：4 个顶点、2 个三角形，position.xy 正好是 ±1 的 NDC
-  const geometry = new THREE.PlaneGeometry(2, 2)
+  // 2×2 的 quad：position.xy 正好是 ±1 的 NDC。
+  // 必须分段（默认 1×1 只有 4 个顶点，elevation 只在 4 个角算，插值出来是一整块斜坡）
+  const geometry = new THREE.PlaneGeometry(2, 2, 128, 128)
   const mesh = new THREE.Mesh(geometry, material)
   // 顶点着色器不走相机矩阵，视锥体剔除会误判，直接关掉
   mesh.frustumCulled = false
