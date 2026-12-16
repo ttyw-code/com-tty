@@ -7,18 +7,15 @@ interface Stars {
 
 export async function createStars(): Promise<Stars> {
   const textureLoader = new THREE.TextureLoader()
-  const star = textureLoader.load(
-    `${import.meta.env.BASE_URL}textures/particle_spark.png`,
-    () => {
-      console.log('loaded')
-    },
-    () => {
-      console.log('progress')
-    },
-    () => {
-      console.log('error')
-    },
-  )
+  let star: THREE.Texture | null = null
+  try {
+    star = await textureLoader.loadAsync(
+      `${import.meta.env.BASE_URL}textures/particle_spark.png`,
+    )
+  } catch (error) {
+    // 星点贴图挂了就退化成纯白方点，星空不至于整个没有
+    console.error('load star sprite failed:', error)
+  }
 
   const starsGeometry = new THREE.BufferGeometry()
   const starsMaterial = new THREE.PointsMaterial({

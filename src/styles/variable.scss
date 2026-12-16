@@ -19,7 +19,7 @@ $color-border-strong-dark: #3f3f3f; // 强调描边（hover）
 $color-text-dark: #ffffff; // 主文字
 $color-text-2-dark: #cccccc; // 次级正文
 $color-muted-dark: #999999; // 辅助文字
-$color-faint-dark: #666666; // 占位 / 极弱文字
+$color-faint-dark: #8c8c8c; // 占位 / 极弱文字
 $color-primary-dark: #3a3a3a; // 中性按钮底色
 $color-on-primary-dark: #f5f5f5; // 按钮上的文字
 $color-accent-dark: #ffffff; // 文字级强调（链接 / hover）
@@ -37,7 +37,7 @@ $color-border-strong-light: #cfcfcf;
 $color-text-light: #1a1a1a;
 $color-text-2-light: #333333;
 $color-muted-light: #666666;
-$color-faint-light: #999999;
+$color-faint-light: #6e6e6e;
 $color-primary-light: #2b2b2b;
 $color-on-primary-light: #ffffff;
 $color-accent-light: #000000;
@@ -52,52 +52,52 @@ $color-danger: #ef4444;
 
 // Mixin：把 SCSS 变量输出为 CSS 自定义属性，便于运行时（JS）切换主题和组件样式使用
 @mixin export-css-vars($map) {
-	@each $name, $value in $map {
-		--#{$name}: #{$value};
-	}
+  @each $name, $value in $map {
+    --#{$name}: #{$value};
+  }
 }
 
 // 导出 light/dark 主题映射（语义键名即为 CSS 变量名，如 var(--surface-2)）
 $theme-light: (
-	'bg': $color-bg-light,
-	'surface': $color-surface-light,
-	'surface-2': $color-surface-2-light,
-	'surface-3': $color-surface-3-light,
-	'border': $color-border-light,
-	'border-strong': $color-border-strong-light,
-	'text': $color-text-light,
-	'text-2': $color-text-2-light,
-	'muted': $color-muted-light,
-	'faint': $color-faint-light,
-	'primary': $color-primary-light,
-	'on-primary': $color-on-primary-light,
-	'accent': $color-accent-light,
-	'overlay': $color-overlay-light,
-	'success': $color-success,
-	'warning': $color-warning,
-	'danger': $color-danger,
-	'shadow': $shadow-light,
-	'shadow-sm': $shadow-sm-light,
+  'bg': $color-bg-light,
+  'surface': $color-surface-light,
+  'surface-2': $color-surface-2-light,
+  'surface-3': $color-surface-3-light,
+  'border': $color-border-light,
+  'border-strong': $color-border-strong-light,
+  'text': $color-text-light,
+  'text-2': $color-text-2-light,
+  'muted': $color-muted-light,
+  'faint': $color-faint-light,
+  'primary': $color-primary-light,
+  'on-primary': $color-on-primary-light,
+  'accent': $color-accent-light,
+  'overlay': $color-overlay-light,
+  'success': $color-success,
+  'warning': $color-warning,
+  'danger': $color-danger,
+  'shadow': $shadow-light,
+  'shadow-sm': $shadow-sm-light,
 );
 
 $theme-dark: (
-	'bg': $color-bg-dark,
-	'surface': $color-surface-dark,
-	'surface-2': $color-surface-2-dark,
-	'surface-3': $color-surface-3-dark,
-	'border': $color-border-dark,
-	'border-strong': $color-border-strong-dark,
-	'text': $color-text-dark,
-	'text-2': $color-text-2-dark,
-	'muted': $color-muted-dark,
-	'faint': $color-faint-dark,
-	'primary': $color-primary-dark,
-	'on-primary': $color-on-primary-dark,
-	'accent': $color-accent-dark,
-	'overlay': $color-overlay-dark,
-	'success': $color-success,
-	'warning': $color-warning,
-	'danger': $color-danger,
-	'shadow': $shadow-dark,
-	'shadow-sm': $shadow-sm-dark,
+  'bg': $color-bg-dark,
+  'surface': $color-surface-dark,
+  'surface-2': $color-surface-2-dark,
+  'surface-3': $color-surface-3-dark,
+  'border': $color-border-dark,
+  'border-strong': $color-border-strong-dark,
+  'text': $color-text-dark,
+  'text-2': $color-text-2-dark,
+  'muted': $color-muted-dark,
+  'faint': $color-faint-dark,
+  'primary': $color-primary-dark,
+  'on-primary': $color-on-primary-dark,
+  'accent': $color-accent-dark,
+  'overlay': $color-overlay-dark,
+  'success': $color-success,
+  'warning': $color-warning,
+  'danger': $color-danger,
+  'shadow': $shadow-dark,
+  'shadow-sm': $shadow-sm-dark,
 );

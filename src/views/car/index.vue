@@ -1,6 +1,15 @@
 <template>
   <section class="car-scene">
     <div ref="container" class="car-scene__canvas"></div>
+    <p v-if="status === 'loading'" class="car-scene__tip">模型加载中…</p>
+    <p
+      v-else-if="status === 'error'"
+      class="car-scene__tip is-error"
+      role="alert"
+    >
+      加载失败，详见控制台
+    </p>
+    <p v-else class="car-scene__tip">拖拽旋转 · 滚轮缩放</p>
   </section>
 </template>
 
@@ -15,6 +24,7 @@ import { loadObjModel } from '@/utils/3DUtils/loadModel'
 const BG_COLOR = 0x15171c
 
 const container = ref<HTMLElement | null>(null)
+const status = ref<'loading' | 'ready' | 'error'>('loading')
 
 /**
  * 画一张"中心实、边缘透明"的径向渐变贴图。
@@ -47,55 +57,56 @@ const { onReady } = useThree(container, {
 })
 
 onReady(async ({ scene, renderer, controls }) => {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 0.95
-
-  const textureLoader = new THREE.TextureLoader()
-  const texture = await textureLoader.loadAsync(
-    `${import.meta.env.BASE_URL}HdrOutdoor/HdrOutdoorFieldDayOvercast004_JPG_2K.jpg`,
-  )
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.mapping = THREE.EquirectangularReflectionMapping
-
-  // 背景用**原始 2K 等距柱状图**，不要用 PMREM 的结果：
-  // PMREM 输出的是低分辨率 cubemap（给粗糙度模糊用的），拿来当壁纸一定糊
-  scene.background = texture
-  scene.backgroundIntensity = 1.0
-
-  // 反射用 PMREM 预处理过的版本，roughness 才有正确的模糊梯度
-  const pmrem = new THREE.PMREMGenerator(renderer)
-  pmrem.compileEquirectangularShader()
-  const envRT = pmrem.fromEquirectangular(texture)
-  scene.environment = envRT.texture
-
-  // 反射强度：车漆要"有环境色"，但 envMapIntensity 给到 3 会变成镀铬玩具
-  scene.environmentIntensity = 1.2
-
-  // ⚠️ 这里不能 dispose(texture)：它现在是背景，场景还在用
-  pmrem.dispose()
-
-  // ---- 光照：阴天 HDRI 本身很平，靠灯造出体积 ----
-  // 环境贴图已经提供了基础照明，环境光再加就是重复，只会更平
-  scene.add(new THREE.AmbientLight(0xffffff, 0.08))
-  const keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
-  keyLight.position.set(4, 8, 6)
-  scene.add(keyLight)
-  // 冷色轮廓光从背侧勾一下，把车从背景里"剥离"出来
-  const rimLight = new THREE.DirectionalLight(0x9fb4c8, 0.6)
-  rimLight.position.set(-6, 3, -6)
-  scene.add(rimLight)
-
-  // ---- 不再铺假地面 ----
-  // 背景是真实户外照片（自带草地与地平线），再放一块自造地面只会在车周围
-  // 形成一圈颜色不同的"补丁"。落地感改由车下的接触阴影来提供，见下方。
-
-  // 视线略抬到车身中部，旋转时车不会偏离画面中心
-  if (controls) {
-    controls.target.set(0, 0.5, 0)
-    controls.update()
-  }
-
+  // 整段放进 try：HDR 或模型任何一步失败都切到错误提示，而不是留下白屏 + 未处理的 Promise rejection
   try {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 0.95
+
+    const textureLoader = new THREE.TextureLoader()
+    const texture = await textureLoader.loadAsync(
+      `${import.meta.env.BASE_URL}HdrOutdoor/HdrOutdoorFieldDayOvercast004_JPG_2K.jpg`,
+    )
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.mapping = THREE.EquirectangularReflectionMapping
+
+    // 背景用**原始 2K 等距柱状图**，不要用 PMREM 的结果：
+    // PMREM 输出的是低分辨率 cubemap（给粗糙度模糊用的），拿来当壁纸一定糊
+    scene.background = texture
+    scene.backgroundIntensity = 1.0
+
+    // 反射用 PMREM 预处理过的版本，roughness 才有正确的模糊梯度
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    pmrem.compileEquirectangularShader()
+    const envRT = pmrem.fromEquirectangular(texture)
+    scene.environment = envRT.texture
+
+    // 反射强度：车漆要"有环境色"，但 envMapIntensity 给到 3 会变成镀铬玩具
+    scene.environmentIntensity = 1.2
+
+    // ⚠️ 这里不能 dispose(texture)：它现在是背景，场景还在用
+    pmrem.dispose()
+
+    // ---- 光照：阴天 HDRI 本身很平，靠灯造出体积 ----
+    // 环境贴图已经提供了基础照明，环境光再加就是重复，只会更平
+    scene.add(new THREE.AmbientLight(0xffffff, 0.08))
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6)
+    keyLight.position.set(4, 8, 6)
+    scene.add(keyLight)
+    // 冷色轮廓光从背侧勾一下，把车从背景里"剥离"出来
+    const rimLight = new THREE.DirectionalLight(0x9fb4c8, 0.6)
+    rimLight.position.set(-6, 3, -6)
+    scene.add(rimLight)
+
+    // ---- 不再铺假地面 ----
+    // 背景是真实户外照片（自带草地与地平线），再放一块自造地面只会在车周围
+    // 形成一圈颜色不同的"补丁"。落地感改由车下的接触阴影来提供，见下方。
+
+    // 视线略抬到车身中部，旋转时车不会偏离画面中心
+    if (controls) {
+      controls.target.set(0, 0.5, 0)
+      controls.update()
+    }
+
     const car = await loadObjModel(`${import.meta.env.BASE_URL}3dModel/r8.obj`)
 
     car.scale.setScalar(0.001)
@@ -137,8 +148,11 @@ onReady(async ({ scene, renderer, controls }) => {
     shadow.position.y = 0.004
     shadow.renderOrder = 1
     scene.add(shadow)
+
+    status.value = 'ready'
   } catch (error) {
-    console.error('Failed to load OBJ model:', error)
+    status.value = 'error'
+    console.error('load car scene failed:', error)
   }
 })
 </script>
@@ -153,5 +167,23 @@ onReady(async ({ scene, renderer, controls }) => {
 .car-scene__canvas {
   width: 100%;
   height: 100%;
+}
+
+.car-scene__tip {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 45%);
+  color: rgb(255 255 255 / 80%);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &.is-error {
+    color: #ffb4a8;
+  }
 }
 </style>

@@ -28,12 +28,42 @@
         </RouterLink>
 
         <div ref="actionsEl" class="site-header__actions">
+          <!-- 搜索入口：Ctrl+K 之外，给鼠标 / 触屏用户一个看得见的按钮 -->
+          <button
+            class="search-toggle"
+            type="button"
+            aria-label="搜索页面"
+            title="搜索页面 (Ctrl+K)"
+            @click="openSearch"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+
           <!-- 折叠时才出现的下拉入口 -->
           <button
             v-if="collapsed"
+            ref="menuBtnEl"
             class="menu-toggle"
+            type="button"
             :aria-expanded="menuOpen"
-            aria-label="打开导航菜单"
+            aria-controls="site-nav-menu"
+            aria-haspopup="true"
+            :aria-label="menuOpen ? '关闭导航菜单' : '打开导航菜单'"
             @click="menuOpen = !menuOpen"
           >
             <svg-icon name="menu" width="16px" height="16px" />
@@ -41,18 +71,28 @@
 
           <button
             class="theme-toggle"
+            type="button"
             @click="onToggle"
             :aria-label="ariaLabel"
             title="切换主题"
           >
             <svg-icon :name="current" width="16px" height="16px" />
           </button>
-          <button class="back" aria-label="返回主页" @click="backHome">
+          <button
+            class="back"
+            type="button"
+            aria-label="返回主页"
+            @click="backHome"
+          >
             <svg-icon name="return" width="16px" height="16px" />
           </button>
 
           <!-- 下拉菜单：绝对定位，不参与上面的宽度测量 -->
-          <div v-if="collapsed && menuOpen" class="nav-dropdown">
+          <div
+            v-if="collapsed && menuOpen"
+            id="site-nav-menu"
+            class="nav-dropdown"
+          >
             <RouterLink
               v-for="item in dropdownItems"
               :key="item.name"
@@ -64,15 +104,12 @@
           </div>
         </div>
 
-        <!-- 隐藏测量行：始终渲染全部链接，用来算"全展开需要多宽" -->
+        <!-- 隐藏测量行：始终渲染全部链接，用来算"全展开需要多宽"。
+             用 span 而不是 RouterLink：这里只量宽度，不应进入 Tab 顺序和读屏树 -->
         <div ref="measureRow" class="nav-measure" aria-hidden="true">
-          <RouterLink
-            v-for="item in navItems"
-            :key="item.name"
-            :to="{ name: item.name }"
-          >
+          <span v-for="item in navItems" :key="item.name">
             {{ item.label }}
-          </RouterLink>
+          </span>
         </div>
       </nav>
     </header>
@@ -117,6 +154,10 @@ function onToggle() {
 function backHome() {
   router.push({ name: 'home' })
 }
+function openSearch() {
+  // GlobalSearch 挂在 App 上，导航只负责喊一声，免得跨组件拿引用
+  window.dispatchEvent(new Event('open-global-search'))
+}
 
 // subscribe to theme changes in case other parts change it
 let off: (() => void) | null = null
@@ -142,6 +183,7 @@ const actionsEl = ref<HTMLElement | null>(null)
 const measureRow = ref<HTMLElement | null>(null)
 const collapsed = ref(false)
 const menuOpen = ref(false)
+const menuBtnEl = ref<HTMLButtonElement | null>(null)
 
 const BRAND_WIDTH = 30 // 22px 图标 + 8px 间距
 const MENU_BUTTON_WIDTH = 40 // 32px 按钮 + 0.4rem 间距
@@ -186,8 +228,20 @@ const onDocumentClick = (event: MouseEvent) => {
   if (navEl.value.contains(event.target as Node)) return
   menuOpen.value = false
 }
-onMounted(() => document.addEventListener('click', onDocumentClick))
-onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick))
+// Esc 关闭下拉并把焦点还给菜单按钮（指南：菜单要能被平台惯用操作关掉）
+const onDocumentKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || !menuOpen.value) return
+  menuOpen.value = false
+  menuBtnEl.value?.focus()
+}
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onDocumentKeydown)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onDocumentKeydown)
+})
 
 /**
  * 滚动状态：顶部时通栏贴边、无边框；向下滚动后收成浮动胶囊。
@@ -318,6 +372,16 @@ onBeforeUnmount(() => {
   display: flex;
   width: max-content;
   white-space: nowrap;
+
+  span {
+    padding: 7px;
+    white-space: nowrap;
+  }
+}
+
+// 当前页高亮：RouterLink 会在精确匹配时输出 aria-current="page"
+.site-header__nav > a[aria-current='page'] {
+  color: var(--accent);
 }
 
 // 主题切换 + 返回 + 菜单：margin-left: auto 把整组推到导航栏最右侧
@@ -332,9 +396,13 @@ onBeforeUnmount(() => {
 
 .theme-toggle,
 .back,
-.menu-toggle {
+.menu-toggle,
+.search-toggle {
   width: 32px;
   height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 10px;
   color: var(--muted);
   transition: 160ms all;

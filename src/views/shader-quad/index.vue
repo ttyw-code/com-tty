@@ -1,6 +1,7 @@
 <template>
   <section class="shader-quad">
     <div ref="container" class="shader-quad__canvas"></div>
+    <p class="shader-quad__hint">全屏片元着色器 · 无交互</p>
   </section>
 </template>
 
@@ -85,5 +86,20 @@ onBeforeRender(({ elapsed }) => {
 .shader-quad__canvas {
   width: 100%;
   height: 100%;
+}
+
+.shader-quad__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 45%);
+  color: rgb(255 255 255 / 80%);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 </style>

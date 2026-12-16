@@ -1,9 +1,10 @@
 <template>
   <div class="home_page">
-    <div class="home_backgroud" ref="container"></div>
+    <div ref="container" class="home_background"></div>
     <div class="home_page__content">
       <section v-for="i in 3" :key="i" class="sec">
-        <h1>this is a home paragraph {{ i }}</h1>
+        <h1 v-if="i === 1">graph {{ i }}</h1>
+        <h2 v-else>graph {{ i }}</h2>
       </section>
     </div>
   </div>
@@ -16,7 +17,7 @@ import vert from '../shader/shader.vert.glsl'
 import frag from '../shader/shader.frag.glsl'
 
 const container = ref<HTMLElement | null>(null)
-let scroller: HTMLElement | null = null
+let box: THREE.Mesh<THREE.BufferGeometry, THREE.RawShaderMaterial> | null = null
 
 const { onReady, onBeforeRender } = useThree(container, {
   cameraPosition: { x: 0, y: 0, z: 5 },
@@ -24,24 +25,12 @@ const { onReady, onBeforeRender } = useThree(container, {
 })
 
 onReady(({ scene }) => {
-  // // public/ 下的文件挂在站点根路径，用 BASE_URL 拼；写 '../../../public/...' 是磁盘路径会 404
-  // const gradient = new THREE.TextureLoader().load(
-  //   `${import.meta.env.BASE_URL}textures/gradient1.jpg`,
-  // )
-  // // 颜色贴图必须标成 sRGB，否则会被当成线性数据，整体发灰发暗
-  // gradient.colorSpace = THREE.SRGBColorSpace
-  // // 纽结是曲面，掠射角处纹理压缩得厉害，不给各向异性过滤会糊成一片
-  // gradient.anisotropy = renderer.capabilities.getMaxAnisotropy()
-  // // 想让它重复平铺时才需要这两行（默认 ClampToEdge 会把边缘拉成条纹）
-  // gradient.wrapS = THREE.RepeatWrapping
-  // gradient.wrapT = THREE.RepeatWrapping
-
   const debugObj = {
     surfaceColor: '#186691',
     depthColor: '#9bd8ff',
   }
 
-  const box = new THREE.Mesh(
+  const mesh = new THREE.Mesh(
     new THREE.TorusKnotGeometry(1, 0.3, 128, 32),
     // map 会和 color 相乘，所以这里不能再留 0xffff00，否则整张贴图被染黄
     new THREE.RawShaderMaterial({
@@ -68,41 +57,21 @@ onReady(({ scene }) => {
       },
     }),
   )
-  scene.add(box)
-  const timer = new THREE.Clock()
-
-  function tick() {
-    const elapsedTime = timer.getElapsedTime()
-    box.material.uniforms.uTime.value = elapsedTime
-
-    box.rotation.x = elapsedTime * 0.1
-    box.rotation.y = elapsedTime * 0.12
-    requestAnimationFrame(tick)
-  }
-  tick()
+  scene.add(mesh)
+  box = mesh
 })
 
-onBeforeRender(() => {})
-
-onMounted(() => {
-  scroller = document.querySelector('main')
-
-  scroller?.addEventListener('scroll', calcScrollerProgress, { passive: true })
-
-  calcScrollerProgress()
+// 动画交给 useThree 的帧循环：不再自己开 requestAnimationFrame（卸载时会漏 cancellation）
+onBeforeRender(({ elapsed }) => {
+  if (!box) return
+  box.material.uniforms.uTime.value = elapsed
+  box.rotation.x = elapsed * 0.1
+  box.rotation.y = elapsed * 0.12
 })
-
-onUnmounted(() => {
-  scroller?.removeEventListener('scroll', calcScrollerProgress)
-})
-
-function calcScrollerProgress() {
-  console.log('scrollTop:', scroller?.scrollTop)
-}
 </script>
 
 <style scoped lang="scss">
-.home_backgroud {
+.home_background {
   position: sticky;
   top: 0;
   width: 100%;
@@ -128,9 +97,9 @@ function calcScrollerProgress() {
   position: relative;
   width: 100%;
   height: 300vh;
-  pointer-events: none;
 
-  h1 {
+  h1,
+  h2 {
     font-size: 3rem;
     margin: 2rem 0;
     white-space: nowrap;

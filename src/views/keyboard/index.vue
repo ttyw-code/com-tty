@@ -1,5 +1,6 @@
 <template>
   <section ref="section" class="keyboard-page">
+    <h1 class="visually-hidden">60% 机械键盘分镜</h1>
     <div ref="container" class="keyboard-page__canvas"></div>
 
     <!-- 叠在画布上的文案，随滚动进度淡入淡出 -->
@@ -255,7 +256,6 @@ onBeforeRender(({ elapsed, delta, camera }) => {
 
 onMounted(() => {
   scroller = document.querySelector('main')
-  console.log('scroller:', scroller)
   scroller?.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('pointermove', onPointerMove, { passive: true })
   container.value?.addEventListener('pointerdown', onClick)

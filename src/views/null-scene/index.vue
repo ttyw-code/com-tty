@@ -1,5 +1,7 @@
 <template>
-  <div ref="nullscene" class="null-scene" @dblclick="screenFullFn"></div>
+  <div ref="nullscene" class="null-scene" @dblclick="screenFullFn">
+    <p class="null-scene__hint">拖拽旋转 · 滚轮缩放 · 双击切换全屏</p>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -253,6 +255,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeRenderer)
   cancelAnimationFrame(frame)
   gui.destroy()
+  controller.dispose()
+  renderer.dispose()
+  renderer.forceContextLoss()
 })
 </script>
 
@@ -262,5 +267,21 @@ onBeforeUnmount(() => {
   margin: auto;
   width: 100%;
   height: 100%;
+}
+
+.null-scene__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 45%);
+  color: rgb(255 255 255 / 80%);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 </style>

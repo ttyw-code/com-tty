@@ -1,7 +1,25 @@
 // 主题工具：在运行时设置 data-theme 并保存到 localStorage
-type Theme = 'light' | 'dark'
+export type Theme = 'light' | 'dark'
 
 const THEME_KEY = 'theme'
+
+/** 读写都做容错：隐私模式 / 禁用存储时 localStorage 会直接抛异常 */
+function readSavedTheme(): Theme | null {
+  try {
+    const saved = localStorage.getItem(THEME_KEY)
+    return saved === 'light' || saved === 'dark' ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function prefersLight(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+  )
+}
 
 type ThemeListener = (theme: Theme) => void
 const listeners: Set<ThemeListener> = new Set()
@@ -10,13 +28,17 @@ function isBrowser(): boolean {
   return typeof window !== 'undefined' && typeof document !== 'undefined'
 }
 
-// 全站默认使用「全局搜索」色系（暗色档）
+// 没有保存过主题时回退的档位（也是 SSR / 无 matchMedia 环境的默认值）
 const DEFAULT_THEME: Theme = 'dark'
+
+/** 首次访问的初始主题：用户存过就用存过的，否则跟随系统偏好 */
+export function getInitialTheme(): Theme {
+  return readSavedTheme() ?? (prefersLight() ? 'light' : DEFAULT_THEME)
+}
 
 export function applySavedTheme(): void {
   if (!isBrowser()) return
-  const saved = (localStorage.getItem(THEME_KEY) as Theme) || DEFAULT_THEME
-  document.documentElement.setAttribute('data-theme', saved)
+  document.documentElement.setAttribute('data-theme', getInitialTheme())
 }
 
 export function setTheme(theme: Theme): void {
@@ -48,7 +70,7 @@ export function getTheme(): Theme {
   if (!isBrowser()) return DEFAULT_THEME
   const attr = document.documentElement.getAttribute('data-theme')
   if (attr === 'light' || attr === 'dark') return attr
-  return (localStorage.getItem(THEME_KEY) as Theme) || DEFAULT_THEME
+  return getInitialTheme()
 }
 
 export default {

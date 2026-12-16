@@ -51,8 +51,13 @@ import { useFpsView } from './useFpsView'
 
 type ViewMode = 'orbit' | 'fps'
 
+/** 用户要求减少动态效果时把补间压成瞬时，避免镜头扫过引起不适 */
+const prefersReducedMotion =
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 /** 视角切换的过渡时长（秒） */
-const TRANSITION = 0.7
+const TRANSITION = prefersReducedMotion ? 0.001 : 0.7
 /** 只在漫游模式下需要显示的封闭墙体 */
 const ENCLOSURE_NAMES = ['lab-wall-right', 'lab-wall-front', 'lab-ceiling']
 

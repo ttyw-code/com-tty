@@ -217,10 +217,6 @@ export function useThree(
     else if (started) start()
   }
 
-  const onScroll = () => {
-    console.log('scroll ...')
-  }
-
   const onContextLost = (event: Event) => {
     event.preventDefault()
     stop()
@@ -466,7 +462,6 @@ export function useThree(
     resizeObserver = new ResizeObserver(onContainerResize)
     resizeObserver.observe(el)
     document.addEventListener('visibilitychange', onVisibility)
-    el.addEventListener('scroll', onScroll)
 
     const { width, height } = readSize(el)
     if (width > 0 && height > 0) init(el)

@@ -1,44 +1,21 @@
 <template>
+  <h1 class="visually-hidden">元素周期表（CSS3D 排布演示）</h1>
   <div ref="containerRef" id="container"></div>
-  <div id="menu">
-    <button
-      ref="tableRef"
-      @click="
-        () => {
-          transform(targets.table, 2000)
-        }
-      "
-    >
+  <div id="menu" role="group" aria-label="切换周期表布局">
+    <button type="button" :aria-pressed="view === 'table'" @click="go('table')">
       TABLE
     </button>
     <button
-      ref="sphereRef"
-      @click="
-        () => {
-          transform(targets.sphere, 2000)
-        }
-      "
+      type="button"
+      :aria-pressed="view === 'sphere'"
+      @click="go('sphere')"
     >
       SPHERE
     </button>
-    <button
-      ref="helixRef"
-      @click="
-        () => {
-          transform(targets.helix, 2000)
-        }
-      "
-    >
+    <button type="button" :aria-pressed="view === 'helix'" @click="go('helix')">
       HELIX
     </button>
-    <button
-      ref="gridRef"
-      @click="
-        () => {
-          transform(targets.grid, 2000)
-        }
-      "
-    >
+    <button type="button" :aria-pressed="view === 'grid'" @click="go('grid')">
       GRID
     </button>
   </div>
@@ -656,11 +633,19 @@ const targets = {
   grid: [] as THREE.Object3D[],
 }
 
-let containerRef = useTemplateRef('containerRef')
-let tableRef = ref(null)
-let sphereRef = ref(null)
-let helixRef = ref(null)
-let gridRef = ref(null)
+const containerRef = useTemplateRef('containerRef')
+
+type LayoutKey = 'table' | 'sphere' | 'helix' | 'grid'
+const view = ref<LayoutKey>('table')
+/** 减少动态效果时直接跳到位，不做 2 秒补间 */
+const reduceMotion = window.matchMedia(
+  '(prefers-reduced-motion: reduce)',
+).matches
+
+function go(next: LayoutKey) {
+  view.value = next
+  transform(targets[next], reduceMotion ? 0 : 2000)
+}
 
 let animationFrameId: number
 
@@ -721,7 +706,7 @@ function init(_width: number, _height: number) {
 
     const details = document.createElement('div')
     details.className = 'details'
-    details.innerHTML = table[i + 1] + '<br>' + table[i + 2]
+    details.textContent = table[i + 1] + '\n' + table[i + 2]
     element.appendChild(details)
 
     const objectCSS = new CSS3DObject(element)
@@ -800,7 +785,7 @@ function init(_width: number, _height: number) {
   controls.maxDistance = 6000
   controls.addEventListener('change', render)
 
-  transform(targets.table, 2000)
+  transform(targets.table, reduceMotion ? 0 : 2000)
 
   window.addEventListener('resize', render)
 }
@@ -926,5 +911,7 @@ button:active {
   left: 0;
   font-size: 12px;
   color: var(--muted);
+  /* textContent 里的换行要显示成两行 */
+  white-space: pre-line;
 }
 </style>

@@ -28,16 +28,14 @@ export default defineConfig(({ command }) => {
     test: {
       globals: true,
     },
-    define: {
-      global: 'window',
-    },
     plugins: [
       autoImport({
         imports: ['vue', 'vue-router', 'pinia'],
         dts: 'types/auto/auto-imports.d.ts',
       }),
       glsl(),
-      inspect(),
+      // 只给开发服务器看的调试面板，生产构建不加载
+      ...(command === 'serve' ? [inspect()] : []),
       vue(),
       createSvgIconsPlugin({
         // Specify the icon folder to be cached
@@ -56,25 +54,16 @@ export default defineConfig(({ command }) => {
     css: {
       preprocessorOptions: {
         scss: {
-          javascriptEnabled: true,
           additionalData: '@import "@/styles/variable.scss";',
         },
       },
     },
 
-    server: {
-      //代理服务器
-      proxy: {
-        '/api': {
-          target: 'http://localhost:5000', // 代理目标地址
-          changeOrigin: true, // 是否改变源
-          rewrite: (path: string) => path.replace(/^\/api/, ''), // 重写路径
-        },
-      },
-    },
     base: resolveBase(command),
     build: {
       outDir: 'dist',
+      // three 本体压缩后约 570KB，单独成块；阈值调到 700 免得每次都报"chunk 过大"
+      chunkSizeWarningLimit: 700,
     },
   }
 })

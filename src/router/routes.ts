@@ -25,7 +25,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/periodic',
     name: 'periodic',
     component: () => import('@/views/periodic/index.vue'),
-    meta: { title: 'Periodict', nav: true },
+    meta: { title: 'Periodic', nav: true },
   },
   {
     // 历史路径，内容是 CSG 布尔运算场景；自定义着色器已拆到 /shader
@@ -77,8 +77,10 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: 'Earth', nav: true, hideNav: true },
   },
   {
-    path: '/LabRoom',
-    name: 'LabRoom',
+    path: '/lab-room',
+    // 历史链接是 /LabRoom（大写），留个别名免得旧书签 404
+    alias: '/LabRoom',
+    name: 'lab-room',
     component: () => import('@/views/lab-room/index.vue'),
     meta: { title: 'LabRoom', nav: true, hideNav: true },
   },

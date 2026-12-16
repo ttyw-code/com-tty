@@ -1,28 +1,71 @@
 # com-tty
 
-`com-tty` 是一个基于 **Vue 3 + Vite + TypeScript** 的个人前端练习项目，聚焦于组件化开发、可视化展示与工程化实践。
+个人 3D 可视化练习场：基于 **Vue 3 + Vite + TypeScript + Three.js**，收录若干 Three.js 场景、自定义着色器与一个可漫游的化学实验室。
 
-项目集成了 Element Plus、Pinia、Vue Router、Three.js、ECharts、Mock 数据、WebSocket 管理等常见能力，用于探索从页面搭建到交互实现、从开发规范到构建发布的完整前端开发流程。
+## 页面
 
-## 项目特点
+| 路由           | 内容                                                  |
+| -------------- | ----------------------------------------------------- |
+| `/home`        | 首页，滚动分屏 + 着色器背景                           |
+| `/periodic`    | CSS3D 元素周期表（表格 / 球体 / 螺旋 / 网格四种布局） |
+| `/small3d`     | CSG 布尔运算演示                                      |
+| `/shader`      | 自定义 ShaderMaterial + lil-gui 调参                  |
+| `/shader-quad` | 全屏片元着色器                                        |
+| `/car`         | R8 车模（OBJ）与环境反射                              |
+| `/flotation`   | 浮选机模型（GLB）+ 液面与气泡                         |
+| `/null-scene`  | 日常试验场（双击切换全屏）                            |
+| `/keyboard`    | 程序化 60% 键盘 + 滚动分镜                            |
+| `/earth`       | 地球与星空                                            |
+| `/lab-room`    | 化学实验室：三面墙 + 可漫游（指针锁定 WASD）          |
 
-- **组件化与模块化**：按业务拆分组件，支持全局组件注册与按需组织。
-- **可视化能力**：包含图表展示与 3D 相关能力（如 Three.js / shader 相关模块）。
-- **工程化完善**：内置 ESLint、Prettier、Commitlint、Husky、Vitest 等质量保障工具。
-- **开发体验友好**：支持本地 Mock、主题能力、常见工具函数沉淀，便于快速迭代。
+3D 页面均为沉浸式（`meta.hideNav`），左上角固定返回按钮。
 
-## 适用场景
+## 本地开发
 
-适合作为中小型前端项目模板、个人技术实验场，或 Vue3 技术栈学习与工程实践参考。
+```bash
+pnpm install
+pnpm dev        # 启动开发服务器
+pnpm build      # vue-tsc 类型检查 + vite 构建
+pnpm preview    # 预览构建产物
+pnpm typecheck  # 仅类型检查
+pnpm lint       # ESLint
+pnpm test       # Vitest
+```
 
-## 本地环境变量配置（避免明文写密钥）
+要求 Node 18+（CI 使用 `lts/*`）；包管理器固定 **pnpm**（见 `scripts/preinstall.js`）。
 
-1. 根目录创建 `.env.local` 文件（该文件按 `.gitignore` 已忽略，安全）
-2. 写入：
-   ```bash
-   VITE_GEMINI3_KEY=
-   ```
-3. 代码中已通过 `import.meta.env.VITE_GEMINI3_KEY` 读取。前端构建时会注入该变量。
-4. 绝对不要把 `.env.local` 提交到 Git；仅提交 `.env.example` 模板（如果需要）。
+## 部署
 
-> 生产环境请在部署平台（如 GitHub Actions、Vercel、Netlify）中配置环境变量，避免把密钥写在源代码。
+- 路由为 **hash 模式**（`createWebHashHistory`），无需服务端 rewrite。
+- 产物基路径由 `vite.config.ts` 的 `resolveBase()` 决定：
+  - GitHub Pages（`github.io/com-tty/`）→ `/com-tty/`
+  - Vercel → `/`（`VERCEL` 环境变量存在时自动选中）
+  - 其它平台用 `VITE_BASE=/自定义/` 覆盖
+- GitHub Pages 由 `.github/workflows/static.yml` 在 push 到 `main` 时自动构建并发布 `dist/`。
+
+## 静态资源
+
+```
+public/
+├── 3dModel/     # 模型：r8.obj（17MB，仅 /car 用）、flotation_cell.glb、forest_house.glb ...
+├── draco/       # Draco 解码器（GLB 压缩网格需要）
+├── earth2KTexture/
+├── fonts/       # 仅保留 helvetiker_regular.typeface.json（/null-scene 的 3D 文字用）
+├── HdrOutdoor/  # /car 的环境贴图（只用 JPG，不带 19MB 的 EXR）
+└── textures/    # 通用贴图；floor/ 下是 Poliigon 板岩地砖（2K JPG，法线 4:4:4）
+```
+
+`index.html` 与代码里引用 `public/` 资源都用 `import.meta.env.BASE_URL` 前缀，别写死 `/xxx`，否则在 GitHub Pages 子路径下会 404。
+
+## 主题与可访问性
+
+- 主题由 `data-theme`（`light` / `dark`）驱动，CSS 变量定义在 `src/styles/variable.scss`；首次访问跟随系统 `prefers-color-scheme`，之后记住用户选择。
+- 全站键盘焦点由 `:focus-visible` 统一给出；GlobalSearch 用原生 `<dialog>` 实现（Ctrl/Cmd + K 或导航栏搜索按钮打开）。
+- 动画尊重 `prefers-reduced-motion`。
+
+## 开发约定
+
+- 异步统一 `async/await`，失败用 `try/catch` + `console.error('<做什么> failed:', error)`。
+- 3D 场景统一用 `src/utils/3DUtils/useThree`（ResizeObserver、帧回调、释放、context lost 处理）。
+- 重构优先原地改原文件，不另存新文件。
+- 提交走 commitlint 规范（`feat:` / `fix:` / `chore:` …），中文 subject。

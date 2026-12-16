@@ -17,7 +17,6 @@ export async function creatForest() {
         model.scene.position.x = 0
         model.scene.position.z = -5
         model.scene.position.y = 0
-        console.log('model:', model)
         // scene.add(model.scene)
       },
       undefined,

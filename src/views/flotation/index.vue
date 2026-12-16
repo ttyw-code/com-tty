@@ -2,9 +2,14 @@
   <section class="flotation-scene">
     <div ref="container" class="flotation-scene__canvas"></div>
     <p v-if="status === 'loading'" class="flotation-scene__tip">模型加载中…</p>
-    <p v-else-if="status === 'error'" class="flotation-scene__tip is-error">
+    <p
+      v-else-if="status === 'error'"
+      class="flotation-scene__tip is-error"
+      role="alert"
+    >
       模型加载失败，详见控制台
     </p>
+    <p v-else class="flotation-scene__tip">拖拽旋转 · 滚轮缩放</p>
   </section>
 </template>
 
@@ -58,7 +63,6 @@ onReady(async ({ scene, camera, renderer, controls }) => {
 
   try {
     const model = await loadModel(MODEL_URL)
-    console.log('model:', model)
 
     // 模型自带一块 60×60 的「地坪」平面：既会盖住场景网格，
     // 也会把包围盒撑到 60 米，让相机被迫退到很远。先摘掉，用我们自己的网格当地面

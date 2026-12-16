@@ -1,7 +1,7 @@
 <template>
   <section class="shader-scene">
     <div ref="container" class="shader-scene__canvas"></div>
-    <!-- <p class="shader-scene__hint">拖拽旋转 · 滚轮缩放 · 右上角面板调频率</p> -->
+    <p class="shader-scene__hint">拖拽旋转 · 滚轮缩放 · 右上角面板调频率</p>
   </section>
 </template>
 
@@ -118,8 +118,6 @@ const { onReady, onBeforeRender } = useThree(container, {
 onReady(({ scene, camera, controls, renderer }) => {
   rendererRef = renderer
   renderer.getDrawingBufferSize(resolution)
-  const { width, height } = resolution
-  console.log('resolution', width, height)
   const geometry = new THREE.PlaneGeometry(PLANE_SIZE, PLANE_SIZE, 128, 128)
 
   // 每个顶点塞一个随机数：片元里暂时没用，留作随机扰动实验的入口

@@ -11,58 +11,116 @@
 */
 
 :root {
-	/* 默认即全局搜索色系（暗色） */
-	@include export-css-vars($theme-dark);
+  /* 默认即全局搜索色系（暗色） */
+  color-scheme: dark;
+  @include export-css-vars($theme-dark);
 }
 
 [data-theme='light'] {
-	/* 同一灰阶的亮色档 */
-	@include export-css-vars($theme-light);
+  /* 同一灰阶的亮色档 */
+  color-scheme: light;
+  @include export-css-vars($theme-light);
 }
 
 /* 兼容旧写法：data-theme="dark" 时同样取暗色档 */
 [data-theme='dark'] {
-	@include export-css-vars($theme-dark);
+  color-scheme: dark;
+  @include export-css-vars($theme-dark);
 }
 
 /* 基础样式，使用导出的 CSS 变量 */
 body {
-	background-color: var(--bg);
-	color: var(--text);
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
-	transition: background-color 220ms ease, color 220ms ease;
+  background-color: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease;
 }
 
 /* 全站文本选区也保持中性 */
 ::selection {
-	background: var(--surface-3);
-	color: var(--text);
+  background: var(--surface-3);
+  color: var(--text);
 }
 
 /* 滚动条跟随色系 */
 * {
-	scrollbar-color: var(--surface-3) transparent;
+  scrollbar-color: var(--surface-3) transparent;
+}
+
+/*
+	键盘焦点：reset.scss 去掉了浏览器默认的 outline，这里统一补回来。
+	用 :focus-visible 而不是 :focus，鼠标点击不会出现焦点环。
+*/
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 只给读屏器的文本：需要可见时（如跳转链接）再单独覆盖 */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* 跳到主内容：平时移出视口，键盘聚焦时滑下来 */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  transform: translateY(-200%);
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 /* 小示例：主要按钮 */
 .btn-primary {
-	background-color: var(--primary);
-	color: var(--on-primary);
-	padding: 0.5rem 1rem;
-	border-radius: 4px;
-	box-shadow: var(--shadow);
-	border: 1px solid var(--border);
-	transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+  background-color: var(--primary);
+  color: var(--on-primary);
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
 }
 
-/* 减少动画偏好 */
+/* 减少动画偏好：全局兜底，3D 场景自己的动画另在页面里处理 */
 @media (prefers-reduced-motion: reduce) {
-	:root,
-	[data-theme='dark'],
-	[data-theme='light'],
-	body,
-	.btn-primary {
-		transition: none !important;
-	}
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :root,
+  [data-theme='dark'],
+  [data-theme='light'],
+  body,
+  .btn-primary {
+    transition: none !important;
+  }
 }
