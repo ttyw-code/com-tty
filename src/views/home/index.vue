@@ -23,7 +23,7 @@ const { onReady, onBeforeRender } = useThree(container, {
   controls: false,
 })
 
-onReady(({ scene, renderer }) => {
+onReady(({ scene }) => {
   // // public/ 下的文件挂在站点根路径，用 BASE_URL 拼；写 '../../../public/...' 是磁盘路径会 404
   // const gradient = new THREE.TextureLoader().load(
   //   `${import.meta.env.BASE_URL}textures/gradient1.jpg`,
@@ -82,7 +82,7 @@ onReady(({ scene, renderer }) => {
   tick()
 })
 
-onBeforeRender((elapsed) => {})
+onBeforeRender(() => {})
 
 onMounted(() => {
   scroller = document.querySelector('main')
