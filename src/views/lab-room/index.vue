@@ -31,6 +31,16 @@
         漫游
       </button>
     </div>
+
+    <!-- 加载遮罩：贴图、着色器、阴影图都就绪前盖住画布，避免先看到孤零零的灯 -->
+    <div
+      v-if="loading"
+      class="lab-room__loading"
+      role="status"
+      aria-live="polite"
+    >
+      实验室加载中…
+    </div>
   </div>
 </template>
 
@@ -65,12 +75,14 @@ const ENCLOSURE_NAMES = ['lab-wall-right', 'lab-wall-front', 'lab-ceiling']
 
 const container = ref<HTMLElement | null>(null)
 const mode = ref<ViewMode>('orbit')
+/** 首次完整场景渲染出来之前保持遮罩（贴图/着色器/阴影都在遮罩后面准备） */
+const loading = ref(true)
 
 const orbitView = useOrbitView(ORBIT_POSE)
 const fpsView = useFpsView(FPS_POSE)
 const locked = fpsView.locked
 
-const { onReady, onBeforeRender } = useThree(container, {
+const { onReady, onBeforeRender, start } = useThree(container, {
   bgColor: 0x15171c,
   cameraPosition: {
     x: ORBIT_POSE.position.x,
@@ -80,7 +92,16 @@ const { onReady, onBeforeRender } = useThree(container, {
   fov: ORBIT_POSE.fov,
   // 俯瞰控制器自己建，理由见 useOrbitView 顶部注释
   controls: false,
+  // 不在初始化完成时立刻开渲染循环：等贴图、compileAsync、预渲染阴影都做完再 start
+  autoStart: false,
 })
+
+/** 等浏览器真正画完一帧：撤加载遮罩必须等渲染循环接管之后 */
+function nextFrame() {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve())
+  })
+}
 
 let sceneCamera: THREE.PerspectiveCamera | null = null
 let canvasEl: HTMLCanvasElement | null = null
@@ -156,8 +177,17 @@ onReady(async ({ scene, camera, renderer }) => {
   // 后面的材质编译 shader 时才会带上阴影宏，运行时改要逐个 needsUpdate
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  // 房间、灯具、台子全部静态：12 盏投影灯只在下面预渲染时烘一次阴影图，
+  // 不能每帧重算（那是切页后持续掉帧的元凶）。以后加可移动投影物要手动置 needsUpdate
+  renderer.shadowMap.autoUpdate = false
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.0
+
+  // 先把贴图请求发出去，让下载/解码和下面的 PMREM、灯具构建并行
+  const wallsPromise = createWalls({
+    anisotropy: renderer.capabilities.getMaxAnisotropy(),
+    enclosed: true,
+  })
 
   const pmrem = new THREE.PMREMGenerator(renderer)
   try {
@@ -180,20 +210,14 @@ onReady(async ({ scene, camera, renderer }) => {
   fill.position.set(2, 6, 6)
   scene.add(fill)
 
-  // 顶灯：4 盏吊装线型灯，每盏配一个带阴影的 SpotLight
+  // 顶灯、占位实验台先建好，但先不进场景
   const lightRig = createLabLightRig()
-  scene.add(lightRig.lights)
-  scene.add(lightRig.fixtures)
+  const props = createLabProps()
+  // 等墙/地/顶贴图到位（失败会各自退回纯色，不会 reject）
+  const { group: room } = await wallsPromise
 
-  // 四面墙 + 天花板都建出来，俯瞰时再把挡视线的几面藏掉
-  const { group: room } = await createWalls({
-    anisotropy: renderer.capabilities.getMaxAnisotropy(),
-    enclosed: true,
-  })
-  scene.add(room)
-
-  // 两张占位实验台：给顶灯提供能投影的物体（不要的话删掉这一行即可）
-  scene.add(createLabProps())
+  // 一次性入场景：加载期间不会先冒出四盏灯悬在空背景里
+  scene.add(room, lightRig.lights, lightRig.fixtures, props)
 
   enclosureObjects = ENCLOSURE_NAMES.map((name) =>
     room.getObjectByName(name),
@@ -206,6 +230,23 @@ onReady(async ({ scene, camera, renderer }) => {
   orbitView.attach(camera, canvasEl)
   fpsView.attach(camera, canvasEl)
   window.addEventListener('keydown', onModeKey)
+
+  // 首帧的大开销全放在遮罩后面：
+  // 1) compileAsync 异步编译 12 灯 + 阴影的大 shader（不冻结主线程做同步编译）
+  // 2) 手动预渲染一帧：上传 2K 贴图 + 烘 12 张阴影图（shadowMap.autoUpdate=false 后仅此一次）
+  // 3) 再启动渲染循环、等两帧确认画面出过，最后撤遮罩
+  try {
+    await renderer.compileAsync(scene, camera)
+  } catch (error) {
+    console.error('compile lab room materials failed:', error)
+  }
+  renderer.shadowMap.needsUpdate = true
+  renderer.render(scene, camera)
+  start()
+
+  await nextFrame()
+  await nextFrame()
+  loading.value = false
 })
 
 onBeforeRender(({ delta }) => {
@@ -263,6 +304,20 @@ onBeforeUnmount(() => {
   margin: auto;
   width: 100%;
   height: 100%;
+}
+
+/* 加载遮罩：盖住画布与右上角切换按钮，等完整场景首帧出来才撤 */
+.lab-room__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #15171c;
+  color: rgb(255 255 255 / 72%);
+  font-size: 14px;
+  letter-spacing: 0.08em;
 }
 
 .lab-room__hint {
