@@ -52,7 +52,7 @@ public/
 ├── earth2KTexture/
 ├── fonts/       # 仅保留 helvetiker_regular.typeface.json（/null-scene 的 3D 文字用）
 ├── HdrOutdoor/  # /car 的环境贴图（只用 JPG，不带 19MB 的 EXR）
-└── textures/    # 通用贴图；floor/ 下是 Poliigon 板岩地砖（2K JPG，法线 4:4:4）
+└── textures/    # 通用贴图；concrete/ 是 Poliigon ConcreteWorn 墙面，floor/ 是 CeramicPotteryGlazed 地面（2K JPG，法线 4:4:4）
 ```
 
 `index.html` 与代码里引用 `public/` 资源都用 `import.meta.env.BASE_URL` 前缀，别写死 `/xxx`，否则在 GitHub Pages 子路径下会 404。

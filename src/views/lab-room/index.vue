@@ -40,6 +40,8 @@ import * as THREE from 'three'
 import { useThree } from '@/utils/3DUtils/useThree'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createWalls } from './labWalls'
+import { createLabLightRig } from './labLights'
+import { createLabProps } from './labProps'
 import {
   FPS_POSE,
   ORBIT_POSE,
@@ -150,14 +152,18 @@ onReady(async ({ scene, camera, renderer }) => {
   if (!(camera instanceof THREE.PerspectiveCamera)) return
   sceneCamera = camera
 
-  // 实验室是顶部荧光灯均匀照明：环境贴图 + 半球光打底，
-  // 方向光只留一点用来区分三面墙的朝向，不要摄影棚那种硬阴影
+  // 阴影 + 电影感色调映射：必须赶在任何材质创建之前设置，
+  // 后面的材质编译 shader 时才会带上阴影宏，运行时改要逐个 needsUpdate
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.0
+
   const pmrem = new THREE.PMREMGenerator(renderer)
   try {
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    // RoomEnvironment 本身不是均匀的（有灯箱也有暗角），IBL 给太多会让
-    // 两面朝向不同的墙一亮一灰，这里压到只负责一点点反射
-    scene.environmentIntensity = 0.25
+    // 环境贴图只留一点点，负责釉面地板的反射；漫反射照明交给顶灯
+    scene.environmentIntensity = 0.12
   } catch (error) {
     // 环境贴图失败的机器（比如无 GPU 的软件渲染）不该让整个场景黑掉，退回直接光
     console.error('create environment map failed:', error)
@@ -165,14 +171,19 @@ onReady(async ({ scene, camera, renderer }) => {
     pmrem.dispose()
   }
 
-  // 顶灯当环境光用：半球光给大方向（天棚亮、地面反射暗），
-  // 再补一层很弱的平行光区分三个面的朝向，避免浅色墙被推到纯白
-  scene.add(new THREE.HemisphereLight(0xf7faff, 0xcfd4cf, 0.85))
-  scene.add(new THREE.AmbientLight(0xffffff, 0.5))
+  // 环境光只负责兜底：让阴影里的墙面不至于死黑，明暗关系全部交给顶灯
+  scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x7c756c, 0.24))
+  scene.add(new THREE.AmbientLight(0xffffff, 0.06))
 
-  const lamp = new THREE.DirectionalLight(0xffffff, 0.15)
-  lamp.position.set(4, 8, 3)
-  scene.add(lamp)
+  // 前上方一点冷色天光（不投影）给朝向镜头的墙面一点层次，避免纯平的灰
+  const fill = new THREE.DirectionalLight(0xcdd8e3, 0.18)
+  fill.position.set(2, 6, 6)
+  scene.add(fill)
+
+  // 顶灯：4 盏吊装线型灯，每盏配一个带阴影的 SpotLight
+  const lightRig = createLabLightRig()
+  scene.add(lightRig.lights)
+  scene.add(lightRig.fixtures)
 
   // 四面墙 + 天花板都建出来，俯瞰时再把挡视线的几面藏掉
   const { group: room } = await createWalls({
@@ -181,9 +192,14 @@ onReady(async ({ scene, camera, renderer }) => {
   })
   scene.add(room)
 
+  // 两张占位实验台：给顶灯提供能投影的物体（不要的话删掉这一行即可）
+  scene.add(createLabProps())
+
   enclosureObjects = ENCLOSURE_NAMES.map((name) =>
     room.getObjectByName(name),
   ).filter((object): object is THREE.Object3D => Boolean(object))
+  // 灯具吊在天花板下面，俯瞰时跟着天花板一起隐藏，灯本身（lights）始终保留
+  enclosureObjects.push(lightRig.fixtures)
   setEnclosureVisible(mode.value === 'fps')
 
   canvasEl = renderer.domElement
