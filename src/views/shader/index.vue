@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, render } from 'vue'
 import * as THREE from 'three'
 import { GUI } from 'lil-gui'
 import { useThree } from '@/utils/3DUtils/useThree'
@@ -14,14 +14,10 @@ import vert from './shader.vert.glsl'
 import frag from './shader.frag.glsl'
 
 /**
- * 自定义着色器场景（从原 small3d 页面拆出来）。
  *
  * 内容就是一张 32×32 段的平面 + RawShaderMaterial：
  * 顶点着色器按世界坐标做正弦波起伏（uFrequency 控制疏密），
  * 片元着色器拿纹理乘上起伏做明暗，所以能看出波峰波谷。
- *
- * 注意 RawShaderMaterial 不会自动注入 any 内置 uniform/attribute，
- * 所以 glsl 里要自己声明 projectionMatrix / modelMatrix / position / uv。
  */
 const container = ref<HTMLElement | null>(null)
 
@@ -60,7 +56,7 @@ const material = new THREE.RawShaderMaterial({
     //   ),
     // },
   },
-})
+});
 
 const gui = new GUI({ title: 'debugger' })
 gui
