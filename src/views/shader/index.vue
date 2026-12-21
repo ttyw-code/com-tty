@@ -6,7 +6,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, render } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import * as THREE from 'three'
 import { GUI } from 'lil-gui'
 import { useThree } from '@/utils/3DUtils/useThree'
